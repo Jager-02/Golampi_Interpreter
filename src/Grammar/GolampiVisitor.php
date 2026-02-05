@@ -51,6 +51,16 @@ interface GolampiVisitor extends ParseTreeVisitor
 	public function visitPrintInst(Context\PrintInstContext $context);
 
 	/**
+	 * Visit a parse tree produced by the `IfInst` labeled alternative
+	 * in {@see GolampiParser::instruction()}.
+	 *
+	 * @param Context\IfInstContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitIfInst(Context\IfInstContext $context);
+
+	/**
 	 * Visit a parse tree produced by the `BlockInst` labeled alternative
 	 * in {@see GolampiParser::instruction()}.
 	 *
@@ -95,6 +105,15 @@ interface GolampiVisitor extends ParseTreeVisitor
 	 * @return mixed The visitor result.
 	 */
 	public function visitAssignment(Context\AssignmentContext $context);
+
+	/**
+	 * Visit a parse tree produced by {@see GolampiParser::ifStmt()}.
+	 *
+	 * @param Context\IfStmtContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitIfStmt(Context\IfStmtContext $context);
 
 	/**
 	 * Visit a parse tree produced by {@see GolampiParser::idList()}.

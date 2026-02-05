@@ -7,6 +7,8 @@ $baseDir = dirname($vendorDir);
 
 return array(
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
+    'Context\\AssignInstContext' => $baseDir . '/src/Grammar/GolampiParser.php',
+    'Context\\AssignmentContext' => $baseDir . '/src/Grammar/GolampiParser.php',
     'Context\\AtomContext' => $baseDir . '/src/Grammar/GolampiParser.php',
     'Context\\BlockContext' => $baseDir . '/src/Grammar/GolampiParser.php',
     'Context\\BlockInstContext' => $baseDir . '/src/Grammar/GolampiParser.php',
@@ -19,6 +21,8 @@ return array(
     'Context\\ExpressionContext' => $baseDir . '/src/Grammar/GolampiParser.php',
     'Context\\ExpressionListContext' => $baseDir . '/src/Grammar/GolampiParser.php',
     'Context\\IdListContext' => $baseDir . '/src/Grammar/GolampiParser.php',
+    'Context\\IfInstContext' => $baseDir . '/src/Grammar/GolampiParser.php',
+    'Context\\IfStmtContext' => $baseDir . '/src/Grammar/GolampiParser.php',
     'Context\\InstructionContext' => $baseDir . '/src/Grammar/GolampiParser.php',
     'Context\\PrintInstContext' => $baseDir . '/src/Grammar/GolampiParser.php',
     'Context\\PrintStmtContext' => $baseDir . '/src/Grammar/GolampiParser.php',

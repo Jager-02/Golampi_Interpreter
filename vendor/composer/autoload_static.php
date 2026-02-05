@@ -27,6 +27,8 @@ class ComposerStaticInit4e46fbc96637a9edce237fddfa035252
 
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
+        'Context\\AssignInstContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
+        'Context\\AssignmentContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\AtomContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\BlockContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\BlockInstContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
@@ -39,6 +41,8 @@ class ComposerStaticInit4e46fbc96637a9edce237fddfa035252
         'Context\\ExpressionContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ExpressionListContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\IdListContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
+        'Context\\IfInstContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
+        'Context\\IfStmtContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\InstructionContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\PrintInstContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\PrintStmtContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',

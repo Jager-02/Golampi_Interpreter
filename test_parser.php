@@ -7,14 +7,16 @@ use App\Interpreter\CompilerVisitor;
 use App\Interpreter\SymbolTable\Environment;
 
 $input = '
-    var x int = 10;
-    fmt.Println(x); // 10
+    var edad int = 18;
     
-    x = 20;         // Asignación (Actualización)
-    fmt.Println(x); // 20
+    if edad >= 18 {
+        fmt.Println("Es mayor de edad");
+        edad = 100;
+    } else {
+        fmt.Println("Es menor de edad");
+    }
     
-    x = x + 5;      // Incremento
-    fmt.Println(x); // 25
+    fmt.Println("Edad final:", edad);
 ';
 
 try {

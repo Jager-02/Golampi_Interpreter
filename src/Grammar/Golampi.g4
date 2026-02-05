@@ -8,6 +8,7 @@ instruction
     : varDeclaration    # VarDeclInst
     | assignment        # AssignInst
     | printStmt         # PrintInst
+    | ifStmt            # IfInst
     | block             # BlockInst
     ;
 
@@ -23,6 +24,10 @@ printStmt
 
 assignment
     : ID ASSIGN expression SEMI?
+    ;
+
+ifStmt
+    : KW_IF expression block (KW_ELSE block)?
     ;
 
 idList : ID (COMMA ID)* ;
@@ -57,6 +62,8 @@ KW_STRING   : 'string';
 KW_RUNE     : 'rune';
 KW_PRINT    : 'fmt.Print';
 KW_PRINTLN  : 'fmt.Println';
+KW_IF       : 'if';
+KW_ELSE     : 'else';
 
 PLUS : '+'; MINUS: '-'; MUL: '*'; DIV: '/'; MOD: '%';
 EQ: '=='; NEQ: '!='; GT: '>'; LT: '<'; GTE: '>='; LTE: '<=';

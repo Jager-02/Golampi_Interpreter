@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Interpreter\Expressions;
+
+use App\Interpreter\Abstract\Expression;
+use App\Interpreter\SymbolTable\Environment;
+
+class Relational extends Expression
+{
+    private Expression $left;
+    private Expression $right;
+    private string $operator;
+
+    public function __construct(Expression $left, string $operator, Expression $right, int $line, int $column)
+    {
+        parent::__construct($line, $column);
+        $this->left = $left;
+        $this->right = $right;
+        $this->operator = $operator;
+    }
+
+    public function interpret(Environment $environment)
+    {
+        $leftResult = $this->left->interpret($environment);
+        $rightResult = $this->right->interpret($environment);
+
+        $izq = $leftResult['value'];
+        $der = $rightResult['value'];
+
+        $result = false;
+
+        switch ($this->operator) {
+            case '==':
+                $result = $izq == $der;
+                break;
+            case '!=':
+                $result = $izq != $der;
+                break;
+            case '>':
+                $result = $izq > $der;
+                break;
+            case '<':
+                $result = $izq < $der;
+                break;
+            case '>=':
+                $result = $izq >= $der;
+                break;
+            case '<=':
+                $result = $izq <= $der;
+                break;
+            default:
+                echo "Error: Operador relacional desconocido '$this->operator'\n";
+        }
+
+        // Siempre retornamos tipo 'bool'
+        return ['value' => $result, 'type' => 'bool'];
+    }
+}

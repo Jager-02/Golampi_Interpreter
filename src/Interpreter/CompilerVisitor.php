@@ -9,6 +9,8 @@ use App\Interpreter\Expressions\Arithmetic;
 use App\Interpreter\Instructions\VarDeclaration;
 use App\Interpreter\Expressions\AccessVar;
 use App\Interpreter\Instructions\Assignment;
+use App\Interpreter\Instructions\IfStmt;
+use App\Interpreter\Expressions\Relational;
 
 class CompilerVisitor extends GolampiBaseVisitor
 {
@@ -45,6 +47,10 @@ class CompilerVisitor extends GolampiBaseVisitor
         if ($ctx->assignment() !== null) {
             // Aquí llamamos manualmente a nuestro método especialista
             return $this->visitAssignment($ctx->assignment());
+        }
+
+        if ($ctx->ifStmt() !== null) {
+            return $this->visit($ctx->ifStmt());
         }
 
         return null;
@@ -145,6 +151,23 @@ class CompilerVisitor extends GolampiBaseVisitor
         return $expr;
     }
 
+    // 8. Visitante de Relacionales (Ej: x > 10, a == b)
+    public function visitExprRelational($ctx)
+    {
+        // expression (op) expression
+        $left = $this->visit($ctx->expression(0));
+        $right = $this->visit($ctx->expression(1));
+
+        // El operador es el segundo hijo (índice 1)
+        // expression -> op -> expression
+        $operator = $ctx->getChild(1)->getText();
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+
+        return new Relational($left, $operator, $right, $line, $col);
+    }
+
     public function visitVarDeclaration($ctx)
     {
         // 1. Obtener lista de IDs
@@ -186,5 +209,45 @@ class CompilerVisitor extends GolampiBaseVisitor
 
         // 4. Retornar el objeto Instrucción listo para ejecutarse
         return new Assignment($id, $expr, $line, $col);
+    }
+
+    // Método auxiliar para procesar bloques de código
+    public function visitBlock($ctx)
+    {
+        $instructions = [];
+        foreach ($ctx->instruction() as $instCtx) {
+            $inst = $this->visit($instCtx);
+            if ($inst !== null) {
+                $instructions[] = $inst;
+            }
+        }
+        return $instructions;
+    }
+
+    public function visitIfInst($ctx)
+    {
+        // CORRECCIÓN: Primero obtenemos el contenido real (la regla ifStmt)
+        // El contexto actual ($ctx) es solo el wrapper "IfInst"
+        $ifCtx = $ctx->ifStmt();
+
+        // Ahora usamos $ifCtx para todo, que sí tiene 'expression' y 'block'
+
+        // 1. Condición
+        $condition = $this->visit($ifCtx->expression());
+
+        // 2. Bloque THEN (El primer bloque siempre es el del IF)
+        $thenBlock = $this->visitBlock($ifCtx->block(0));
+
+        // 3. Bloque ELSE (Opcional)
+        $elseBlock = [];
+        if ($ifCtx->KW_ELSE() !== null) {
+            // Si hay ELSE, tomamos el segundo bloque
+            $elseBlock = $this->visitBlock($ifCtx->block(1));
+        }
+
+        $line = $ifCtx->start->getLine();
+        $col = $ifCtx->start->getCharPositionInLine();
+
+        return new IfStmt($condition, $thenBlock, $elseBlock, $line, $col);
     }
 }
