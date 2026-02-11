@@ -25,24 +25,27 @@ namespace {
 	{
 		public const KW_VAR = 1, KW_INT = 2, KW_FLOAT = 3, KW_BOOL = 4, KW_STRING = 5, 
                KW_RUNE = 6, KW_PRINT = 7, KW_PRINTLN = 8, KW_IF = 9, KW_ELSE = 10, 
-               PLUS = 11, MINUS = 12, MUL = 13, DIV = 14, MOD = 15, EQ = 16, 
-               NEQ = 17, GT = 18, LT = 19, GTE = 20, LTE = 21, AND = 22, 
-               OR = 23, NOT = 24, ASSIGN = 25, LPAREN = 26, RPAREN = 27, 
-               LBRACE = 28, RBRACE = 29, COMMA = 30, SEMI = 31, COLON = 32, 
-               BOOL_LITERAL = 33, INT_LITERAL = 34, FLOAT_LITERAL = 35, 
-               STRING_LITERAL = 36, ID = 37, WS = 38, COMMENT = 39, BLOCK_COMMENT = 40;
+               KW_FOR = 11, KW_BREAK = 12, KW_CONTINUE = 13, PLUS = 14, 
+               MINUS = 15, MUL = 16, DIV = 17, MOD = 18, EQ = 19, NEQ = 20, 
+               GT = 21, LT = 22, GTE = 23, LTE = 24, AND = 25, OR = 26, 
+               NOT = 27, ASSIGN = 28, LPAREN = 29, RPAREN = 30, LBRACE = 31, 
+               RBRACE = 32, COMMA = 33, SEMI = 34, COLON = 35, BOOL_LITERAL = 36, 
+               INT_LITERAL = 37, FLOAT_LITERAL = 38, STRING_LITERAL = 39, 
+               ID = 40, WS = 41, COMMENT = 42, BLOCK_COMMENT = 43;
 
 		public const RULE_start = 0, RULE_instruction = 1, RULE_block = 2, RULE_varDeclaration = 3, 
                RULE_printStmt = 4, RULE_assignment = 5, RULE_ifStmt = 6, 
-               RULE_idList = 7, RULE_expressionList = 8, RULE_type = 9, 
-               RULE_expression = 10, RULE_atom = 11;
+               RULE_forStmt = 7, RULE_transferStmt = 8, RULE_idList = 9, 
+               RULE_expressionList = 10, RULE_type = 11, RULE_expression = 12, 
+               RULE_atom = 13;
 
 		/**
 		 * @var array<string>
 		 */
 		public const RULE_NAMES = [
 			'start', 'instruction', 'block', 'varDeclaration', 'printStmt', 'assignment', 
-			'ifStmt', 'idList', 'expressionList', 'type', 'expression', 'atom'
+			'ifStmt', 'forStmt', 'transferStmt', 'idList', 'expressionList', 'type', 
+			'expression', 'atom'
 		];
 
 		/**
@@ -50,9 +53,10 @@ namespace {
 		 */
 		private const LITERAL_NAMES = [
 		    null, "'var'", null, "'float32'", "'bool'", "'string'", "'rune'", 
-		    "'fmt.Print'", "'fmt.Println'", "'if'", "'else'", "'+'", "'-'", "'*'", 
-		    "'/'", "'%'", "'=='", "'!='", "'>'", "'<'", "'>='", "'<='", "'&&'", 
-		    "'||'", "'!'", "'='", "'('", "')'", "'{'", "'}'", "','", "';'", "':'"
+		    "'fmt.Print'", "'fmt.Println'", "'if'", "'else'", "'for'", "'break'", 
+		    "'continue'", "'+'", "'-'", "'*'", "'/'", "'%'", "'=='", "'!='", "'>'", 
+		    "'<'", "'>='", "'<='", "'&&'", "'||'", "'!'", "'='", "'('", "')'", 
+		    "'{'", "'}'", "','", "';'", "':'"
 		];
 
 		/**
@@ -60,77 +64,86 @@ namespace {
 		 */
 		private const SYMBOLIC_NAMES = [
 		    null, "KW_VAR", "KW_INT", "KW_FLOAT", "KW_BOOL", "KW_STRING", "KW_RUNE", 
-		    "KW_PRINT", "KW_PRINTLN", "KW_IF", "KW_ELSE", "PLUS", "MINUS", "MUL", 
-		    "DIV", "MOD", "EQ", "NEQ", "GT", "LT", "GTE", "LTE", "AND", "OR", 
-		    "NOT", "ASSIGN", "LPAREN", "RPAREN", "LBRACE", "RBRACE", "COMMA", 
-		    "SEMI", "COLON", "BOOL_LITERAL", "INT_LITERAL", "FLOAT_LITERAL", "STRING_LITERAL", 
-		    "ID", "WS", "COMMENT", "BLOCK_COMMENT"
+		    "KW_PRINT", "KW_PRINTLN", "KW_IF", "KW_ELSE", "KW_FOR", "KW_BREAK", 
+		    "KW_CONTINUE", "PLUS", "MINUS", "MUL", "DIV", "MOD", "EQ", "NEQ", 
+		    "GT", "LT", "GTE", "LTE", "AND", "OR", "NOT", "ASSIGN", "LPAREN", 
+		    "RPAREN", "LBRACE", "RBRACE", "COMMA", "SEMI", "COLON", "BOOL_LITERAL", 
+		    "INT_LITERAL", "FLOAT_LITERAL", "STRING_LITERAL", "ID", "WS", "COMMENT", 
+		    "BLOCK_COMMENT"
 		];
 
 		private const SERIALIZED_ATN =
-			[4, 1, 40, 135, 2, 0, 7, 0, 2, 1, 7, 1, 2, 2, 7, 2, 2, 3, 7, 3, 2, 4, 
+			[4, 1, 43, 151, 2, 0, 7, 0, 2, 1, 7, 1, 2, 2, 7, 2, 2, 3, 7, 3, 2, 4, 
 		    7, 4, 2, 5, 7, 5, 2, 6, 7, 6, 2, 7, 7, 7, 2, 8, 7, 8, 2, 9, 7, 9, 
-		    2, 10, 7, 10, 2, 11, 7, 11, 1, 0, 4, 0, 26, 8, 0, 11, 0, 12, 0, 27, 
-		    1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 37, 8, 1, 1, 2, 1, 
-		    2, 5, 2, 41, 8, 2, 10, 2, 12, 2, 44, 9, 2, 1, 2, 1, 2, 1, 3, 1, 3, 
-		    1, 3, 1, 3, 1, 3, 3, 3, 53, 8, 3, 1, 3, 3, 3, 56, 8, 3, 1, 4, 1, 4, 
-		    1, 4, 3, 4, 61, 8, 4, 1, 4, 1, 4, 3, 4, 65, 8, 4, 1, 5, 1, 5, 1, 5, 
-		    1, 5, 3, 5, 71, 8, 5, 1, 6, 1, 6, 1, 6, 1, 6, 1, 6, 3, 6, 78, 8, 6, 
-		    1, 7, 1, 7, 1, 7, 5, 7, 83, 8, 7, 10, 7, 12, 7, 86, 9, 7, 1, 8, 1, 
-		    8, 1, 8, 5, 8, 91, 8, 8, 10, 8, 12, 8, 94, 9, 8, 1, 9, 1, 9, 1, 10, 
-		    1, 10, 1, 10, 1, 10, 1, 10, 1, 10, 1, 10, 1, 10, 1, 10, 1, 10, 3, 
-		    10, 108, 8, 10, 1, 10, 1, 10, 1, 10, 1, 10, 1, 10, 1, 10, 1, 10, 1, 
-		    10, 1, 10, 1, 10, 1, 10, 1, 10, 1, 10, 1, 10, 1, 10, 1, 10, 1, 10, 
-		    1, 10, 5, 10, 128, 8, 10, 10, 10, 12, 10, 131, 9, 10, 1, 11, 1, 11, 
-		    1, 11, 0, 1, 20, 12, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 0, 
-		    7, 1, 0, 7, 8, 1, 0, 2, 6, 1, 0, 13, 15, 1, 0, 11, 12, 1, 0, 18, 21, 
-		    1, 0, 16, 17, 1, 0, 33, 37, 145, 0, 25, 1, 0, 0, 0, 2, 36, 1, 0, 0, 
-		    0, 4, 38, 1, 0, 0, 0, 6, 47, 1, 0, 0, 0, 8, 57, 1, 0, 0, 0, 10, 66, 
-		    1, 0, 0, 0, 12, 72, 1, 0, 0, 0, 14, 79, 1, 0, 0, 0, 16, 87, 1, 0, 
-		    0, 0, 18, 95, 1, 0, 0, 0, 20, 107, 1, 0, 0, 0, 22, 132, 1, 0, 0, 0, 
-		    24, 26, 3, 2, 1, 0, 25, 24, 1, 0, 0, 0, 26, 27, 1, 0, 0, 0, 27, 25, 
-		    1, 0, 0, 0, 27, 28, 1, 0, 0, 0, 28, 29, 1, 0, 0, 0, 29, 30, 5, 0, 
-		    0, 1, 30, 1, 1, 0, 0, 0, 31, 37, 3, 6, 3, 0, 32, 37, 3, 10, 5, 0, 
-		    33, 37, 3, 8, 4, 0, 34, 37, 3, 12, 6, 0, 35, 37, 3, 4, 2, 0, 36, 31, 
-		    1, 0, 0, 0, 36, 32, 1, 0, 0, 0, 36, 33, 1, 0, 0, 0, 36, 34, 1, 0, 
-		    0, 0, 36, 35, 1, 0, 0, 0, 37, 3, 1, 0, 0, 0, 38, 42, 5, 28, 0, 0, 
-		    39, 41, 3, 2, 1, 0, 40, 39, 1, 0, 0, 0, 41, 44, 1, 0, 0, 0, 42, 40, 
-		    1, 0, 0, 0, 42, 43, 1, 0, 0, 0, 43, 45, 1, 0, 0, 0, 44, 42, 1, 0, 
-		    0, 0, 45, 46, 5, 29, 0, 0, 46, 5, 1, 0, 0, 0, 47, 48, 5, 1, 0, 0, 
-		    48, 49, 3, 14, 7, 0, 49, 52, 3, 18, 9, 0, 50, 51, 5, 25, 0, 0, 51, 
-		    53, 3, 16, 8, 0, 52, 50, 1, 0, 0, 0, 52, 53, 1, 0, 0, 0, 53, 55, 1, 
-		    0, 0, 0, 54, 56, 5, 31, 0, 0, 55, 54, 1, 0, 0, 0, 55, 56, 1, 0, 0, 
-		    0, 56, 7, 1, 0, 0, 0, 57, 58, 7, 0, 0, 0, 58, 60, 5, 26, 0, 0, 59, 
-		    61, 3, 16, 8, 0, 60, 59, 1, 0, 0, 0, 60, 61, 1, 0, 0, 0, 61, 62, 1, 
-		    0, 0, 0, 62, 64, 5, 27, 0, 0, 63, 65, 5, 31, 0, 0, 64, 63, 1, 0, 0, 
-		    0, 64, 65, 1, 0, 0, 0, 65, 9, 1, 0, 0, 0, 66, 67, 5, 37, 0, 0, 67, 
-		    68, 5, 25, 0, 0, 68, 70, 3, 20, 10, 0, 69, 71, 5, 31, 0, 0, 70, 69, 
-		    1, 0, 0, 0, 70, 71, 1, 0, 0, 0, 71, 11, 1, 0, 0, 0, 72, 73, 5, 9, 
-		    0, 0, 73, 74, 3, 20, 10, 0, 74, 77, 3, 4, 2, 0, 75, 76, 5, 10, 0, 
-		    0, 76, 78, 3, 4, 2, 0, 77, 75, 1, 0, 0, 0, 77, 78, 1, 0, 0, 0, 78, 
-		    13, 1, 0, 0, 0, 79, 84, 5, 37, 0, 0, 80, 81, 5, 30, 0, 0, 81, 83, 
-		    5, 37, 0, 0, 82, 80, 1, 0, 0, 0, 83, 86, 1, 0, 0, 0, 84, 82, 1, 0, 
-		    0, 0, 84, 85, 1, 0, 0, 0, 85, 15, 1, 0, 0, 0, 86, 84, 1, 0, 0, 0, 
-		    87, 92, 3, 20, 10, 0, 88, 89, 5, 30, 0, 0, 89, 91, 3, 20, 10, 0, 90, 
-		    88, 1, 0, 0, 0, 91, 94, 1, 0, 0, 0, 92, 90, 1, 0, 0, 0, 92, 93, 1, 
-		    0, 0, 0, 93, 17, 1, 0, 0, 0, 94, 92, 1, 0, 0, 0, 95, 96, 7, 1, 0, 
-		    0, 96, 19, 1, 0, 0, 0, 97, 98, 6, 10, -1, 0, 98, 99, 5, 26, 0, 0, 
-		    99, 100, 3, 20, 10, 0, 100, 101, 5, 27, 0, 0, 101, 108, 1, 0, 0, 0, 
-		    102, 103, 5, 12, 0, 0, 103, 108, 3, 20, 10, 9, 104, 105, 5, 24, 0, 
-		    0, 105, 108, 3, 20, 10, 8, 106, 108, 3, 22, 11, 0, 107, 97, 1, 0, 
-		    0, 0, 107, 102, 1, 0, 0, 0, 107, 104, 1, 0, 0, 0, 107, 106, 1, 0, 
-		    0, 0, 108, 129, 1, 0, 0, 0, 109, 110, 10, 7, 0, 0, 110, 111, 7, 2, 
-		    0, 0, 111, 128, 3, 20, 10, 8, 112, 113, 10, 6, 0, 0, 113, 114, 7, 
-		    3, 0, 0, 114, 128, 3, 20, 10, 7, 115, 116, 10, 5, 0, 0, 116, 117, 
-		    7, 4, 0, 0, 117, 128, 3, 20, 10, 6, 118, 119, 10, 4, 0, 0, 119, 120, 
-		    7, 5, 0, 0, 120, 128, 3, 20, 10, 5, 121, 122, 10, 3, 0, 0, 122, 123, 
-		    5, 22, 0, 0, 123, 128, 3, 20, 10, 4, 124, 125, 10, 2, 0, 0, 125, 126, 
-		    5, 23, 0, 0, 126, 128, 3, 20, 10, 3, 127, 109, 1, 0, 0, 0, 127, 112, 
-		    1, 0, 0, 0, 127, 115, 1, 0, 0, 0, 127, 118, 1, 0, 0, 0, 127, 121, 
-		    1, 0, 0, 0, 127, 124, 1, 0, 0, 0, 128, 131, 1, 0, 0, 0, 129, 127, 
-		    1, 0, 0, 0, 129, 130, 1, 0, 0, 0, 130, 21, 1, 0, 0, 0, 131, 129, 1, 
-		    0, 0, 0, 132, 133, 7, 6, 0, 0, 133, 23, 1, 0, 0, 0, 14, 27, 36, 42, 
-		    52, 55, 60, 64, 70, 77, 84, 92, 107, 127, 129];
+		    2, 10, 7, 10, 2, 11, 7, 11, 2, 12, 7, 12, 2, 13, 7, 13, 1, 0, 4, 0, 
+		    30, 8, 0, 11, 0, 12, 0, 31, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
+		    1, 1, 1, 1, 1, 3, 1, 43, 8, 1, 1, 2, 1, 2, 5, 2, 47, 8, 2, 10, 2, 
+		    12, 2, 50, 9, 2, 1, 2, 1, 2, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 3, 3, 59, 
+		    8, 3, 1, 3, 3, 3, 62, 8, 3, 1, 4, 1, 4, 1, 4, 3, 4, 67, 8, 4, 1, 4, 
+		    1, 4, 3, 4, 71, 8, 4, 1, 5, 1, 5, 1, 5, 1, 5, 3, 5, 77, 8, 5, 1, 6, 
+		    1, 6, 1, 6, 1, 6, 1, 6, 3, 6, 84, 8, 6, 1, 7, 1, 7, 1, 7, 1, 7, 1, 
+		    7, 1, 7, 1, 7, 1, 8, 1, 8, 1, 8, 1, 9, 1, 9, 1, 9, 5, 9, 99, 8, 9, 
+		    10, 9, 12, 9, 102, 9, 9, 1, 10, 1, 10, 1, 10, 5, 10, 107, 8, 10, 10, 
+		    10, 12, 10, 110, 9, 10, 1, 11, 1, 11, 1, 12, 1, 12, 1, 12, 1, 12, 
+		    1, 12, 1, 12, 1, 12, 1, 12, 1, 12, 1, 12, 3, 12, 124, 8, 12, 1, 12, 
+		    1, 12, 1, 12, 1, 12, 1, 12, 1, 12, 1, 12, 1, 12, 1, 12, 1, 12, 1, 
+		    12, 1, 12, 1, 12, 1, 12, 1, 12, 1, 12, 1, 12, 1, 12, 5, 12, 144, 8, 
+		    12, 10, 12, 12, 12, 147, 9, 12, 1, 13, 1, 13, 1, 13, 0, 1, 24, 14, 
+		    0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 0, 8, 1, 0, 7, 
+		    8, 1, 0, 12, 13, 1, 0, 2, 6, 1, 0, 16, 18, 1, 0, 14, 15, 1, 0, 21, 
+		    24, 1, 0, 19, 20, 1, 0, 36, 40, 161, 0, 29, 1, 0, 0, 0, 2, 42, 1, 
+		    0, 0, 0, 4, 44, 1, 0, 0, 0, 6, 53, 1, 0, 0, 0, 8, 63, 1, 0, 0, 0, 
+		    10, 72, 1, 0, 0, 0, 12, 78, 1, 0, 0, 0, 14, 85, 1, 0, 0, 0, 16, 92, 
+		    1, 0, 0, 0, 18, 95, 1, 0, 0, 0, 20, 103, 1, 0, 0, 0, 22, 111, 1, 0, 
+		    0, 0, 24, 123, 1, 0, 0, 0, 26, 148, 1, 0, 0, 0, 28, 30, 3, 2, 1, 0, 
+		    29, 28, 1, 0, 0, 0, 30, 31, 1, 0, 0, 0, 31, 29, 1, 0, 0, 0, 31, 32, 
+		    1, 0, 0, 0, 32, 33, 1, 0, 0, 0, 33, 34, 5, 0, 0, 1, 34, 1, 1, 0, 0, 
+		    0, 35, 43, 3, 6, 3, 0, 36, 43, 3, 10, 5, 0, 37, 43, 3, 8, 4, 0, 38, 
+		    43, 3, 12, 6, 0, 39, 43, 3, 14, 7, 0, 40, 43, 3, 16, 8, 0, 41, 43, 
+		    3, 4, 2, 0, 42, 35, 1, 0, 0, 0, 42, 36, 1, 0, 0, 0, 42, 37, 1, 0, 
+		    0, 0, 42, 38, 1, 0, 0, 0, 42, 39, 1, 0, 0, 0, 42, 40, 1, 0, 0, 0, 
+		    42, 41, 1, 0, 0, 0, 43, 3, 1, 0, 0, 0, 44, 48, 5, 31, 0, 0, 45, 47, 
+		    3, 2, 1, 0, 46, 45, 1, 0, 0, 0, 47, 50, 1, 0, 0, 0, 48, 46, 1, 0, 
+		    0, 0, 48, 49, 1, 0, 0, 0, 49, 51, 1, 0, 0, 0, 50, 48, 1, 0, 0, 0, 
+		    51, 52, 5, 32, 0, 0, 52, 5, 1, 0, 0, 0, 53, 54, 5, 1, 0, 0, 54, 55, 
+		    3, 18, 9, 0, 55, 58, 3, 22, 11, 0, 56, 57, 5, 28, 0, 0, 57, 59, 3, 
+		    20, 10, 0, 58, 56, 1, 0, 0, 0, 58, 59, 1, 0, 0, 0, 59, 61, 1, 0, 0, 
+		    0, 60, 62, 5, 34, 0, 0, 61, 60, 1, 0, 0, 0, 61, 62, 1, 0, 0, 0, 62, 
+		    7, 1, 0, 0, 0, 63, 64, 7, 0, 0, 0, 64, 66, 5, 29, 0, 0, 65, 67, 3, 
+		    20, 10, 0, 66, 65, 1, 0, 0, 0, 66, 67, 1, 0, 0, 0, 67, 68, 1, 0, 0, 
+		    0, 68, 70, 5, 30, 0, 0, 69, 71, 5, 34, 0, 0, 70, 69, 1, 0, 0, 0, 70, 
+		    71, 1, 0, 0, 0, 71, 9, 1, 0, 0, 0, 72, 73, 5, 40, 0, 0, 73, 74, 5, 
+		    28, 0, 0, 74, 76, 3, 24, 12, 0, 75, 77, 5, 34, 0, 0, 76, 75, 1, 0, 
+		    0, 0, 76, 77, 1, 0, 0, 0, 77, 11, 1, 0, 0, 0, 78, 79, 5, 9, 0, 0, 
+		    79, 80, 3, 24, 12, 0, 80, 83, 3, 4, 2, 0, 81, 82, 5, 10, 0, 0, 82, 
+		    84, 3, 4, 2, 0, 83, 81, 1, 0, 0, 0, 83, 84, 1, 0, 0, 0, 84, 13, 1, 
+		    0, 0, 0, 85, 86, 5, 11, 0, 0, 86, 87, 3, 10, 5, 0, 87, 88, 3, 24, 
+		    12, 0, 88, 89, 5, 34, 0, 0, 89, 90, 3, 10, 5, 0, 90, 91, 3, 4, 2, 
+		    0, 91, 15, 1, 0, 0, 0, 92, 93, 7, 1, 0, 0, 93, 94, 5, 34, 0, 0, 94, 
+		    17, 1, 0, 0, 0, 95, 100, 5, 40, 0, 0, 96, 97, 5, 33, 0, 0, 97, 99, 
+		    5, 40, 0, 0, 98, 96, 1, 0, 0, 0, 99, 102, 1, 0, 0, 0, 100, 98, 1, 
+		    0, 0, 0, 100, 101, 1, 0, 0, 0, 101, 19, 1, 0, 0, 0, 102, 100, 1, 0, 
+		    0, 0, 103, 108, 3, 24, 12, 0, 104, 105, 5, 33, 0, 0, 105, 107, 3, 
+		    24, 12, 0, 106, 104, 1, 0, 0, 0, 107, 110, 1, 0, 0, 0, 108, 106, 1, 
+		    0, 0, 0, 108, 109, 1, 0, 0, 0, 109, 21, 1, 0, 0, 0, 110, 108, 1, 0, 
+		    0, 0, 111, 112, 7, 2, 0, 0, 112, 23, 1, 0, 0, 0, 113, 114, 6, 12, 
+		    -1, 0, 114, 115, 5, 29, 0, 0, 115, 116, 3, 24, 12, 0, 116, 117, 5, 
+		    30, 0, 0, 117, 124, 1, 0, 0, 0, 118, 119, 5, 15, 0, 0, 119, 124, 3, 
+		    24, 12, 9, 120, 121, 5, 27, 0, 0, 121, 124, 3, 24, 12, 8, 122, 124, 
+		    3, 26, 13, 0, 123, 113, 1, 0, 0, 0, 123, 118, 1, 0, 0, 0, 123, 120, 
+		    1, 0, 0, 0, 123, 122, 1, 0, 0, 0, 124, 145, 1, 0, 0, 0, 125, 126, 
+		    10, 7, 0, 0, 126, 127, 7, 3, 0, 0, 127, 144, 3, 24, 12, 8, 128, 129, 
+		    10, 6, 0, 0, 129, 130, 7, 4, 0, 0, 130, 144, 3, 24, 12, 7, 131, 132, 
+		    10, 5, 0, 0, 132, 133, 7, 5, 0, 0, 133, 144, 3, 24, 12, 6, 134, 135, 
+		    10, 4, 0, 0, 135, 136, 7, 6, 0, 0, 136, 144, 3, 24, 12, 5, 137, 138, 
+		    10, 3, 0, 0, 138, 139, 5, 25, 0, 0, 139, 144, 3, 24, 12, 4, 140, 141, 
+		    10, 2, 0, 0, 141, 142, 5, 26, 0, 0, 142, 144, 3, 24, 12, 3, 143, 125, 
+		    1, 0, 0, 0, 143, 128, 1, 0, 0, 0, 143, 131, 1, 0, 0, 0, 143, 134, 
+		    1, 0, 0, 0, 143, 137, 1, 0, 0, 0, 143, 140, 1, 0, 0, 0, 144, 147, 
+		    1, 0, 0, 0, 145, 143, 1, 0, 0, 0, 145, 146, 1, 0, 0, 0, 146, 25, 1, 
+		    0, 0, 0, 147, 145, 1, 0, 0, 0, 148, 149, 7, 7, 0, 0, 149, 27, 1, 0, 
+		    0, 0, 14, 31, 42, 48, 58, 61, 66, 70, 76, 83, 100, 108, 123, 143, 
+		    145];
 		protected static $atn;
 		protected static $decisionToDFA;
 		protected static $sharedContextCache;
@@ -202,18 +215,18 @@ namespace {
 
 		    try {
 		        $this->enterOuterAlt($localContext, 1);
-		        $this->setState(25); 
+		        $this->setState(29); 
 		        $this->errorHandler->sync($this);
 
 		        $_la = $this->input->LA(1);
 		        do {
-		        	$this->setState(24);
+		        	$this->setState(28);
 		        	$this->instruction();
-		        	$this->setState(27); 
+		        	$this->setState(31); 
 		        	$this->errorHandler->sync($this);
 		        	$_la = $this->input->LA(1);
-		        } while (((($_la) & ~0x3f) === 0 && ((1 << $_la) & 137707389826) !== 0));
-		        $this->setState(29);
+		        } while (((($_la) & ~0x3f) === 0 && ((1 << $_la) & 1101659126658) !== 0));
+		        $this->setState(33);
 		        $this->match(self::EOF);
 		    } catch (RecognitionException $exception) {
 		        $localContext->exception = $exception;
@@ -236,21 +249,21 @@ namespace {
 		    $this->enterRule($localContext, 2, self::RULE_instruction);
 
 		    try {
-		        $this->setState(36);
+		        $this->setState(42);
 		        $this->errorHandler->sync($this);
 
 		        switch ($this->input->LA(1)) {
 		            case self::KW_VAR:
 		            	$localContext = new Context\VarDeclInstContext($localContext);
 		            	$this->enterOuterAlt($localContext, 1);
-		            	$this->setState(31);
+		            	$this->setState(35);
 		            	$this->varDeclaration();
 		            	break;
 
 		            case self::ID:
 		            	$localContext = new Context\AssignInstContext($localContext);
 		            	$this->enterOuterAlt($localContext, 2);
-		            	$this->setState(32);
+		            	$this->setState(36);
 		            	$this->assignment();
 		            	break;
 
@@ -258,21 +271,36 @@ namespace {
 		            case self::KW_PRINTLN:
 		            	$localContext = new Context\PrintInstContext($localContext);
 		            	$this->enterOuterAlt($localContext, 3);
-		            	$this->setState(33);
+		            	$this->setState(37);
 		            	$this->printStmt();
 		            	break;
 
 		            case self::KW_IF:
 		            	$localContext = new Context\IfInstContext($localContext);
 		            	$this->enterOuterAlt($localContext, 4);
-		            	$this->setState(34);
+		            	$this->setState(38);
 		            	$this->ifStmt();
+		            	break;
+
+		            case self::KW_FOR:
+		            	$localContext = new Context\ForInstContext($localContext);
+		            	$this->enterOuterAlt($localContext, 5);
+		            	$this->setState(39);
+		            	$this->forStmt();
+		            	break;
+
+		            case self::KW_BREAK:
+		            case self::KW_CONTINUE:
+		            	$localContext = new Context\TransferInstContext($localContext);
+		            	$this->enterOuterAlt($localContext, 6);
+		            	$this->setState(40);
+		            	$this->transferStmt();
 		            	break;
 
 		            case self::LBRACE:
 		            	$localContext = new Context\BlockInstContext($localContext);
-		            	$this->enterOuterAlt($localContext, 5);
-		            	$this->setState(35);
+		            	$this->enterOuterAlt($localContext, 7);
+		            	$this->setState(41);
 		            	$this->block();
 		            	break;
 
@@ -301,20 +329,20 @@ namespace {
 
 		    try {
 		        $this->enterOuterAlt($localContext, 1);
-		        $this->setState(38);
+		        $this->setState(44);
 		        $this->match(self::LBRACE);
-		        $this->setState(42);
+		        $this->setState(48);
 		        $this->errorHandler->sync($this);
 
 		        $_la = $this->input->LA(1);
-		        while (((($_la) & ~0x3f) === 0 && ((1 << $_la) & 137707389826) !== 0)) {
-		        	$this->setState(39);
+		        while (((($_la) & ~0x3f) === 0 && ((1 << $_la) & 1101659126658) !== 0)) {
+		        	$this->setState(45);
 		        	$this->instruction();
-		        	$this->setState(44);
+		        	$this->setState(50);
 		        	$this->errorHandler->sync($this);
 		        	$_la = $this->input->LA(1);
 		        }
-		        $this->setState(45);
+		        $this->setState(51);
 		        $this->match(self::RBRACE);
 		    } catch (RecognitionException $exception) {
 		        $localContext->exception = $exception;
@@ -338,28 +366,28 @@ namespace {
 
 		    try {
 		        $this->enterOuterAlt($localContext, 1);
-		        $this->setState(47);
+		        $this->setState(53);
 		        $this->match(self::KW_VAR);
-		        $this->setState(48);
+		        $this->setState(54);
 		        $this->idList();
-		        $this->setState(49);
+		        $this->setState(55);
 		        $this->type();
-		        $this->setState(52);
+		        $this->setState(58);
 		        $this->errorHandler->sync($this);
 		        $_la = $this->input->LA(1);
 
 		        if ($_la === self::ASSIGN) {
-		        	$this->setState(50);
+		        	$this->setState(56);
 		        	$this->match(self::ASSIGN);
-		        	$this->setState(51);
+		        	$this->setState(57);
 		        	$this->expressionList();
 		        }
-		        $this->setState(55);
+		        $this->setState(61);
 		        $this->errorHandler->sync($this);
 		        $_la = $this->input->LA(1);
 
 		        if ($_la === self::SEMI) {
-		        	$this->setState(54);
+		        	$this->setState(60);
 		        	$this->match(self::SEMI);
 		        }
 		    } catch (RecognitionException $exception) {
@@ -384,7 +412,7 @@ namespace {
 
 		    try {
 		        $this->enterOuterAlt($localContext, 1);
-		        $this->setState(57);
+		        $this->setState(63);
 
 		        $_la = $this->input->LA(1);
 
@@ -398,24 +426,24 @@ namespace {
 		        	$this->errorHandler->reportMatch($this);
 		        	$this->consume();
 		        }
-		        $this->setState(58);
+		        $this->setState(64);
 		        $this->match(self::LPAREN);
-		        $this->setState(60);
+		        $this->setState(66);
 		        $this->errorHandler->sync($this);
 		        $_la = $this->input->LA(1);
 
-		        if (((($_la) & ~0x3f) === 0 && ((1 << $_la) & 266371862528) !== 0)) {
-		        	$this->setState(59);
+		        if (((($_la) & ~0x3f) === 0 && ((1 << $_la) & 2130974900224) !== 0)) {
+		        	$this->setState(65);
 		        	$this->expressionList();
 		        }
-		        $this->setState(62);
+		        $this->setState(68);
 		        $this->match(self::RPAREN);
-		        $this->setState(64);
+		        $this->setState(70);
 		        $this->errorHandler->sync($this);
 		        $_la = $this->input->LA(1);
 
 		        if ($_la === self::SEMI) {
-		        	$this->setState(63);
+		        	$this->setState(69);
 		        	$this->match(self::SEMI);
 		        }
 		    } catch (RecognitionException $exception) {
@@ -440,18 +468,18 @@ namespace {
 
 		    try {
 		        $this->enterOuterAlt($localContext, 1);
-		        $this->setState(66);
+		        $this->setState(72);
 		        $this->match(self::ID);
-		        $this->setState(67);
+		        $this->setState(73);
 		        $this->match(self::ASSIGN);
-		        $this->setState(68);
+		        $this->setState(74);
 		        $this->recursiveExpression(0);
-		        $this->setState(70);
+		        $this->setState(76);
 		        $this->errorHandler->sync($this);
 		        $_la = $this->input->LA(1);
 
 		        if ($_la === self::SEMI) {
-		        	$this->setState(69);
+		        	$this->setState(75);
 		        	$this->match(self::SEMI);
 		        }
 		    } catch (RecognitionException $exception) {
@@ -476,22 +504,94 @@ namespace {
 
 		    try {
 		        $this->enterOuterAlt($localContext, 1);
-		        $this->setState(72);
+		        $this->setState(78);
 		        $this->match(self::KW_IF);
-		        $this->setState(73);
+		        $this->setState(79);
 		        $this->recursiveExpression(0);
-		        $this->setState(74);
+		        $this->setState(80);
 		        $this->block();
-		        $this->setState(77);
+		        $this->setState(83);
 		        $this->errorHandler->sync($this);
 		        $_la = $this->input->LA(1);
 
 		        if ($_la === self::KW_ELSE) {
-		        	$this->setState(75);
+		        	$this->setState(81);
 		        	$this->match(self::KW_ELSE);
-		        	$this->setState(76);
+		        	$this->setState(82);
 		        	$this->block();
 		        }
+		    } catch (RecognitionException $exception) {
+		        $localContext->exception = $exception;
+		        $this->errorHandler->reportError($this, $exception);
+		        $this->errorHandler->recover($this, $exception);
+		    } finally {
+		        $this->exitRule();
+		    }
+
+		    return $localContext;
+		}
+
+		/**
+		 * @throws RecognitionException
+		 */
+		public function forStmt(): Context\ForStmtContext
+		{
+		    $localContext = new Context\ForStmtContext($this->ctx, $this->getState());
+
+		    $this->enterRule($localContext, 14, self::RULE_forStmt);
+
+		    try {
+		        $this->enterOuterAlt($localContext, 1);
+		        $this->setState(85);
+		        $this->match(self::KW_FOR);
+		        $this->setState(86);
+		        $this->assignment();
+		        $this->setState(87);
+		        $this->recursiveExpression(0);
+		        $this->setState(88);
+		        $this->match(self::SEMI);
+		        $this->setState(89);
+		        $this->assignment();
+		        $this->setState(90);
+		        $this->block();
+		    } catch (RecognitionException $exception) {
+		        $localContext->exception = $exception;
+		        $this->errorHandler->reportError($this, $exception);
+		        $this->errorHandler->recover($this, $exception);
+		    } finally {
+		        $this->exitRule();
+		    }
+
+		    return $localContext;
+		}
+
+		/**
+		 * @throws RecognitionException
+		 */
+		public function transferStmt(): Context\TransferStmtContext
+		{
+		    $localContext = new Context\TransferStmtContext($this->ctx, $this->getState());
+
+		    $this->enterRule($localContext, 16, self::RULE_transferStmt);
+
+		    try {
+		        $this->enterOuterAlt($localContext, 1);
+		        $this->setState(92);
+
+		        $_la = $this->input->LA(1);
+
+		        if (!($_la === self::KW_BREAK || $_la === self::KW_CONTINUE)) {
+		        $this->errorHandler->recoverInline($this);
+		        } else {
+		        	if ($this->input->LA(1) === Token::EOF) {
+		        	    $this->matchedEOF = true;
+		            }
+
+		        	$this->errorHandler->reportMatch($this);
+		        	$this->consume();
+		        }
+		        $this->setState(93);
+		        $this->match(self::SEMI);
 		    } catch (RecognitionException $exception) {
 		        $localContext->exception = $exception;
 		        $this->errorHandler->reportError($this, $exception);
@@ -510,22 +610,22 @@ namespace {
 		{
 		    $localContext = new Context\IdListContext($this->ctx, $this->getState());
 
-		    $this->enterRule($localContext, 14, self::RULE_idList);
+		    $this->enterRule($localContext, 18, self::RULE_idList);
 
 		    try {
 		        $this->enterOuterAlt($localContext, 1);
-		        $this->setState(79);
+		        $this->setState(95);
 		        $this->match(self::ID);
-		        $this->setState(84);
+		        $this->setState(100);
 		        $this->errorHandler->sync($this);
 
 		        $_la = $this->input->LA(1);
 		        while ($_la === self::COMMA) {
-		        	$this->setState(80);
+		        	$this->setState(96);
 		        	$this->match(self::COMMA);
-		        	$this->setState(81);
+		        	$this->setState(97);
 		        	$this->match(self::ID);
-		        	$this->setState(86);
+		        	$this->setState(102);
 		        	$this->errorHandler->sync($this);
 		        	$_la = $this->input->LA(1);
 		        }
@@ -547,22 +647,22 @@ namespace {
 		{
 		    $localContext = new Context\ExpressionListContext($this->ctx, $this->getState());
 
-		    $this->enterRule($localContext, 16, self::RULE_expressionList);
+		    $this->enterRule($localContext, 20, self::RULE_expressionList);
 
 		    try {
 		        $this->enterOuterAlt($localContext, 1);
-		        $this->setState(87);
+		        $this->setState(103);
 		        $this->recursiveExpression(0);
-		        $this->setState(92);
+		        $this->setState(108);
 		        $this->errorHandler->sync($this);
 
 		        $_la = $this->input->LA(1);
 		        while ($_la === self::COMMA) {
-		        	$this->setState(88);
+		        	$this->setState(104);
 		        	$this->match(self::COMMA);
-		        	$this->setState(89);
+		        	$this->setState(105);
 		        	$this->recursiveExpression(0);
-		        	$this->setState(94);
+		        	$this->setState(110);
 		        	$this->errorHandler->sync($this);
 		        	$_la = $this->input->LA(1);
 		        }
@@ -584,11 +684,11 @@ namespace {
 		{
 		    $localContext = new Context\TypeContext($this->ctx, $this->getState());
 
-		    $this->enterRule($localContext, 18, self::RULE_type);
+		    $this->enterRule($localContext, 22, self::RULE_type);
 
 		    try {
 		        $this->enterOuterAlt($localContext, 1);
-		        $this->setState(95);
+		        $this->setState(111);
 
 		        $_la = $this->input->LA(1);
 
@@ -630,12 +730,12 @@ namespace {
 			$parentState = $this->getState();
 			$localContext = new Context\ExpressionContext($this->ctx, $parentState);
 			$previousContext = $localContext;
-			$startState = 20;
-			$this->enterRecursionRule($localContext, 20, self::RULE_expression, $precedence);
+			$startState = 24;
+			$this->enterRecursionRule($localContext, 24, self::RULE_expression, $precedence);
 
 			try {
 				$this->enterOuterAlt($localContext, 1);
-				$this->setState(107);
+				$this->setState(123);
 				$this->errorHandler->sync($this);
 
 				switch ($this->input->LA(1)) {
@@ -644,11 +744,11 @@ namespace {
 				    	$this->ctx = $localContext;
 				    	$previousContext = $localContext;
 
-				    	$this->setState(98);
+				    	$this->setState(114);
 				    	$this->match(self::LPAREN);
-				    	$this->setState(99);
+				    	$this->setState(115);
 				    	$this->recursiveExpression(0);
-				    	$this->setState(100);
+				    	$this->setState(116);
 				    	$this->match(self::RPAREN);
 				    	break;
 
@@ -656,9 +756,9 @@ namespace {
 				    	$localContext = new Context\ExprUnaryContext($localContext);
 				    	$this->ctx = $localContext;
 				    	$previousContext = $localContext;
-				    	$this->setState(102);
+				    	$this->setState(118);
 				    	$this->match(self::MINUS);
-				    	$this->setState(103);
+				    	$this->setState(119);
 				    	$this->recursiveExpression(9);
 				    	break;
 
@@ -666,9 +766,9 @@ namespace {
 				    	$localContext = new Context\ExprUnaryContext($localContext);
 				    	$this->ctx = $localContext;
 				    	$previousContext = $localContext;
-				    	$this->setState(104);
+				    	$this->setState(120);
 				    	$this->match(self::NOT);
-				    	$this->setState(105);
+				    	$this->setState(121);
 				    	$this->recursiveExpression(8);
 				    	break;
 
@@ -680,7 +780,7 @@ namespace {
 				    	$localContext = new Context\ExprAtomContext($localContext);
 				    	$this->ctx = $localContext;
 				    	$previousContext = $localContext;
-				    	$this->setState(106);
+				    	$this->setState(122);
 				    	$this->atom();
 				    	break;
 
@@ -688,7 +788,7 @@ namespace {
 					throw new NoViableAltException($this);
 				}
 				$this->ctx->stop = $this->input->LT(-1);
-				$this->setState(129);
+				$this->setState(145);
 				$this->errorHandler->sync($this);
 
 				$alt = $this->getInterpreter()->adaptivePredict($this->input, 13, $this->ctx);
@@ -700,23 +800,23 @@ namespace {
 						}
 
 						$previousContext = $localContext;
-						$this->setState(127);
+						$this->setState(143);
 						$this->errorHandler->sync($this);
 
 						switch ($this->getInterpreter()->adaptivePredict($this->input, 12, $this->ctx)) {
 							case 1:
 							    $localContext = new Context\ExprArithmeticContext(new Context\ExpressionContext($parentContext, $parentState));
 							    $this->pushNewRecursionContext($localContext, $startState, self::RULE_expression);
-							    $this->setState(109);
+							    $this->setState(125);
 
 							    if (!($this->precpred($this->ctx, 7))) {
 							        throw new FailedPredicateException($this, "\\\$this->precpred(\\\$this->ctx, 7)");
 							    }
-							    $this->setState(110);
+							    $this->setState(126);
 
 							    $_la = $this->input->LA(1);
 
-							    if (!(((($_la) & ~0x3f) === 0 && ((1 << $_la) & 57344) !== 0))) {
+							    if (!(((($_la) & ~0x3f) === 0 && ((1 << $_la) & 458752) !== 0))) {
 							    $this->errorHandler->recoverInline($this);
 							    } else {
 							    	if ($this->input->LA(1) === Token::EOF) {
@@ -726,19 +826,19 @@ namespace {
 							    	$this->errorHandler->reportMatch($this);
 							    	$this->consume();
 							    }
-							    $this->setState(111);
+							    $this->setState(127);
 							    $this->recursiveExpression(8);
 							break;
 
 							case 2:
 							    $localContext = new Context\ExprArithmeticContext(new Context\ExpressionContext($parentContext, $parentState));
 							    $this->pushNewRecursionContext($localContext, $startState, self::RULE_expression);
-							    $this->setState(112);
+							    $this->setState(128);
 
 							    if (!($this->precpred($this->ctx, 6))) {
 							        throw new FailedPredicateException($this, "\\\$this->precpred(\\\$this->ctx, 6)");
 							    }
-							    $this->setState(113);
+							    $this->setState(129);
 
 							    $_la = $this->input->LA(1);
 
@@ -752,23 +852,23 @@ namespace {
 							    	$this->errorHandler->reportMatch($this);
 							    	$this->consume();
 							    }
-							    $this->setState(114);
+							    $this->setState(130);
 							    $this->recursiveExpression(7);
 							break;
 
 							case 3:
 							    $localContext = new Context\ExprRelationalContext(new Context\ExpressionContext($parentContext, $parentState));
 							    $this->pushNewRecursionContext($localContext, $startState, self::RULE_expression);
-							    $this->setState(115);
+							    $this->setState(131);
 
 							    if (!($this->precpred($this->ctx, 5))) {
 							        throw new FailedPredicateException($this, "\\\$this->precpred(\\\$this->ctx, 5)");
 							    }
-							    $this->setState(116);
+							    $this->setState(132);
 
 							    $_la = $this->input->LA(1);
 
-							    if (!(((($_la) & ~0x3f) === 0 && ((1 << $_la) & 3932160) !== 0))) {
+							    if (!(((($_la) & ~0x3f) === 0 && ((1 << $_la) & 31457280) !== 0))) {
 							    $this->errorHandler->recoverInline($this);
 							    } else {
 							    	if ($this->input->LA(1) === Token::EOF) {
@@ -778,19 +878,19 @@ namespace {
 							    	$this->errorHandler->reportMatch($this);
 							    	$this->consume();
 							    }
-							    $this->setState(117);
+							    $this->setState(133);
 							    $this->recursiveExpression(6);
 							break;
 
 							case 4:
 							    $localContext = new Context\ExprRelationalContext(new Context\ExpressionContext($parentContext, $parentState));
 							    $this->pushNewRecursionContext($localContext, $startState, self::RULE_expression);
-							    $this->setState(118);
+							    $this->setState(134);
 
 							    if (!($this->precpred($this->ctx, 4))) {
 							        throw new FailedPredicateException($this, "\\\$this->precpred(\\\$this->ctx, 4)");
 							    }
-							    $this->setState(119);
+							    $this->setState(135);
 
 							    $_la = $this->input->LA(1);
 
@@ -804,41 +904,41 @@ namespace {
 							    	$this->errorHandler->reportMatch($this);
 							    	$this->consume();
 							    }
-							    $this->setState(120);
+							    $this->setState(136);
 							    $this->recursiveExpression(5);
 							break;
 
 							case 5:
 							    $localContext = new Context\ExprLogicalContext(new Context\ExpressionContext($parentContext, $parentState));
 							    $this->pushNewRecursionContext($localContext, $startState, self::RULE_expression);
-							    $this->setState(121);
+							    $this->setState(137);
 
 							    if (!($this->precpred($this->ctx, 3))) {
 							        throw new FailedPredicateException($this, "\\\$this->precpred(\\\$this->ctx, 3)");
 							    }
-							    $this->setState(122);
+							    $this->setState(138);
 							    $this->match(self::AND);
-							    $this->setState(123);
+							    $this->setState(139);
 							    $this->recursiveExpression(4);
 							break;
 
 							case 6:
 							    $localContext = new Context\ExprLogicalContext(new Context\ExpressionContext($parentContext, $parentState));
 							    $this->pushNewRecursionContext($localContext, $startState, self::RULE_expression);
-							    $this->setState(124);
+							    $this->setState(140);
 
 							    if (!($this->precpred($this->ctx, 2))) {
 							        throw new FailedPredicateException($this, "\\\$this->precpred(\\\$this->ctx, 2)");
 							    }
-							    $this->setState(125);
+							    $this->setState(141);
 							    $this->match(self::OR);
-							    $this->setState(126);
+							    $this->setState(142);
 							    $this->recursiveExpression(3);
 							break;
 						} 
 					}
 
-					$this->setState(131);
+					$this->setState(147);
 					$this->errorHandler->sync($this);
 
 					$alt = $this->getInterpreter()->adaptivePredict($this->input, 13, $this->ctx);
@@ -861,15 +961,15 @@ namespace {
 		{
 		    $localContext = new Context\AtomContext($this->ctx, $this->getState());
 
-		    $this->enterRule($localContext, 22, self::RULE_atom);
+		    $this->enterRule($localContext, 26, self::RULE_atom);
 
 		    try {
 		        $this->enterOuterAlt($localContext, 1);
-		        $this->setState(132);
+		        $this->setState(148);
 
 		        $_la = $this->input->LA(1);
 
-		        if (!(((($_la) & ~0x3f) === 0 && ((1 << $_la) & 266287972352) !== 0))) {
+		        if (!(((($_la) & ~0x3f) === 0 && ((1 << $_la) & 2130303778816) !== 0))) {
 		        $this->errorHandler->recoverInline($this);
 		        } else {
 		        	if ($this->input->LA(1) === Token::EOF) {
@@ -893,7 +993,7 @@ namespace {
 		public function sempred(?RuleContext $localContext, int $ruleIndex, int $predicateIndex): bool
 		{
 			switch ($ruleIndex) {
-					case 10:
+					case 12:
 						return $this->sempredExpression($localContext, $predicateIndex);
 
 				default:
@@ -1043,6 +1143,30 @@ namespace Context {
 		}
 	}
 
+	class TransferInstContext extends InstructionContext
+	{
+		public function __construct(InstructionContext $context)
+		{
+		    parent::__construct($context);
+
+		    $this->copyFrom($context);
+	    }
+
+	    public function transferStmt(): ?TransferStmtContext
+	    {
+	    	return $this->getTypedRuleContext(TransferStmtContext::class, 0);
+	    }
+
+		public function accept(ParseTreeVisitor $visitor): mixed
+		{
+			if ($visitor instanceof GolampiVisitor) {
+			    return $visitor->visitTransferInst($this);
+		    }
+
+			return $visitor->visitChildren($this);
+		}
+	}
+
 	class AssignInstContext extends InstructionContext
 	{
 		public function __construct(InstructionContext $context)
@@ -1061,6 +1185,30 @@ namespace Context {
 		{
 			if ($visitor instanceof GolampiVisitor) {
 			    return $visitor->visitAssignInst($this);
+		    }
+
+			return $visitor->visitChildren($this);
+		}
+	}
+
+	class ForInstContext extends InstructionContext
+	{
+		public function __construct(InstructionContext $context)
+		{
+		    parent::__construct($context);
+
+		    $this->copyFrom($context);
+	    }
+
+	    public function forStmt(): ?ForStmtContext
+	    {
+	    	return $this->getTypedRuleContext(ForStmtContext::class, 0);
+	    }
+
+		public function accept(ParseTreeVisitor $visitor): mixed
+		{
+			if ($visitor instanceof GolampiVisitor) {
+			    return $visitor->visitForInst($this);
 		    }
 
 			return $visitor->visitChildren($this);
@@ -1348,6 +1496,97 @@ namespace Context {
 		{
 			if ($visitor instanceof GolampiVisitor) {
 			    return $visitor->visitIfStmt($this);
+		    }
+
+			return $visitor->visitChildren($this);
+		}
+	} 
+
+	class ForStmtContext extends ParserRuleContext
+	{
+		public function __construct(?ParserRuleContext $parent, ?int $invokingState = null)
+		{
+			parent::__construct($parent, $invokingState);
+		}
+
+		public function getRuleIndex(): int
+		{
+		    return GolampiParser::RULE_forStmt;
+	    }
+
+	    public function KW_FOR(): ?TerminalNode
+	    {
+	        return $this->getToken(GolampiParser::KW_FOR, 0);
+	    }
+
+	    /**
+	     * @return array<AssignmentContext>|AssignmentContext|null
+	     */
+	    public function assignment(?int $index = null)
+	    {
+	    	if ($index === null) {
+	    		return $this->getTypedRuleContexts(AssignmentContext::class);
+	    	}
+
+	        return $this->getTypedRuleContext(AssignmentContext::class, $index);
+	    }
+
+	    public function expression(): ?ExpressionContext
+	    {
+	    	return $this->getTypedRuleContext(ExpressionContext::class, 0);
+	    }
+
+	    public function SEMI(): ?TerminalNode
+	    {
+	        return $this->getToken(GolampiParser::SEMI, 0);
+	    }
+
+	    public function block(): ?BlockContext
+	    {
+	    	return $this->getTypedRuleContext(BlockContext::class, 0);
+	    }
+
+		public function accept(ParseTreeVisitor $visitor): mixed
+		{
+			if ($visitor instanceof GolampiVisitor) {
+			    return $visitor->visitForStmt($this);
+		    }
+
+			return $visitor->visitChildren($this);
+		}
+	} 
+
+	class TransferStmtContext extends ParserRuleContext
+	{
+		public function __construct(?ParserRuleContext $parent, ?int $invokingState = null)
+		{
+			parent::__construct($parent, $invokingState);
+		}
+
+		public function getRuleIndex(): int
+		{
+		    return GolampiParser::RULE_transferStmt;
+	    }
+
+	    public function SEMI(): ?TerminalNode
+	    {
+	        return $this->getToken(GolampiParser::SEMI, 0);
+	    }
+
+	    public function KW_BREAK(): ?TerminalNode
+	    {
+	        return $this->getToken(GolampiParser::KW_BREAK, 0);
+	    }
+
+	    public function KW_CONTINUE(): ?TerminalNode
+	    {
+	        return $this->getToken(GolampiParser::KW_CONTINUE, 0);
+	    }
+
+		public function accept(ParseTreeVisitor $visitor): mixed
+		{
+			if ($visitor instanceof GolampiVisitor) {
+			    return $visitor->visitTransferStmt($this);
 		    }
 
 			return $visitor->visitChildren($this);

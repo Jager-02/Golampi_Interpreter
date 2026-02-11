@@ -11,6 +11,8 @@ use App\Interpreter\Expressions\AccessVar;
 use App\Interpreter\Instructions\Assignment;
 use App\Interpreter\Instructions\IfStmt;
 use App\Interpreter\Expressions\Relational;
+use App\Interpreter\Instructions\ForStmt;
+use App\Interpreter\Instructions\Transfer;
 
 class CompilerVisitor extends GolampiBaseVisitor
 {
@@ -53,6 +55,14 @@ class CompilerVisitor extends GolampiBaseVisitor
             return $this->visit($ctx->ifStmt());
         }
 
+        if ($ctx->forStmt() !== null) {
+            return $this->visitForInst($ctx);
+        }
+
+        if ($ctx->transferStmt() !== null) {
+            return $this->visitTransferInst($ctx); // Usamos el wrapper manual
+        }
+
         return null;
     }
 
@@ -84,10 +94,10 @@ class CompilerVisitor extends GolampiBaseVisitor
         $col = $atomCtx->start->getCharPositionInLine();
 
         if ($atomCtx->INT_LITERAL() !== null) {
-            return new Literal((int)$atomCtx->getText(), 'int', $line, $col);
+            return new Literal((int) $atomCtx->getText(), 'int', $line, $col);
         }
         if ($atomCtx->FLOAT_LITERAL() !== null) {
-            return new Literal((float)$atomCtx->getText(), 'float64', $line, $col);
+            return new Literal((float) $atomCtx->getText(), 'float64', $line, $col);
         }
         if ($atomCtx->STRING_LITERAL() !== null) {
             $text = $atomCtx->getText();
@@ -249,5 +259,50 @@ class CompilerVisitor extends GolampiBaseVisitor
         $col = $ifCtx->start->getCharPositionInLine();
 
         return new IfStmt($condition, $thenBlock, $elseBlock, $line, $col);
+    }
+
+    public function visitForInst($ctx)
+    {
+        // Desempaquetar el contexto (igual que hicimos con el IF)
+        $forCtx = $ctx->forStmt();
+
+        // Gramática: KW_FOR assignment expression SEMI assignment block
+
+        // 1. Inicialización (assignment es el hijo 0 después del KW_FOR?)
+        // Revisemos índices: KW_FOR(0) assignment(1) expression(2) SEMI(3) assignment(4) block(5)
+        // Mejor usamos los métodos con nombre:
+
+        $init = $this->visitAssignment($forCtx->assignment(0)); // Primera asignación
+        $condition = $this->visit($forCtx->expression());
+        $update = $this->visitAssignment($forCtx->assignment(1)); // Segunda asignación
+
+        $block = $this->visitBlock($forCtx->block());
+
+        $line = $forCtx->start->getLine();
+        $col = $forCtx->start->getCharPositionInLine();
+
+        return new ForStmt($init, $condition, $update, $block, $line, $col);
+    }
+
+    // Método para interceptar la instrucción de Asignación (Wrapper)
+    public function visitAssignInst($ctx)
+    {
+        // Obtenemos el hijo real 'assignment' y lo mandamos a nuestra lógica
+        return $this->visitAssignment($ctx->assignment());
+    }
+
+    public function visitTransferInst($ctx)
+    {
+        // Desempaquetar
+        $transferCtx = $ctx->transferStmt();
+
+        // Obtener texto (break o continue)
+        // El token será el hijo 0
+        $type = $transferCtx->getChild(0)->getText();
+
+        $line = $transferCtx->start->getLine();
+        $col = $transferCtx->start->getCharPositionInLine();
+
+        return new Transfer($type, $line, $col);
     }
 }

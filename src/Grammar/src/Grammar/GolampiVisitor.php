@@ -61,6 +61,26 @@ interface GolampiVisitor extends ParseTreeVisitor
 	public function visitIfInst(Context\IfInstContext $context);
 
 	/**
+	 * Visit a parse tree produced by the `ForInst` labeled alternative
+	 * in {@see GolampiParser::instruction()}.
+	 *
+	 * @param Context\ForInstContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitForInst(Context\ForInstContext $context);
+
+	/**
+	 * Visit a parse tree produced by the `TransferInst` labeled alternative
+	 * in {@see GolampiParser::instruction()}.
+	 *
+	 * @param Context\TransferInstContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitTransferInst(Context\TransferInstContext $context);
+
+	/**
 	 * Visit a parse tree produced by the `BlockInst` labeled alternative
 	 * in {@see GolampiParser::instruction()}.
 	 *
@@ -114,6 +134,24 @@ interface GolampiVisitor extends ParseTreeVisitor
 	 * @return mixed The visitor result.
 	 */
 	public function visitIfStmt(Context\IfStmtContext $context);
+
+	/**
+	 * Visit a parse tree produced by {@see GolampiParser::forStmt()}.
+	 *
+	 * @param Context\ForStmtContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitForStmt(Context\ForStmtContext $context);
+
+	/**
+	 * Visit a parse tree produced by {@see GolampiParser::transferStmt()}.
+	 *
+	 * @param Context\TransferStmtContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitTransferStmt(Context\TransferStmtContext $context);
 
 	/**
 	 * Visit a parse tree produced by {@see GolampiParser::idList()}.

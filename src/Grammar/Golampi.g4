@@ -9,6 +9,8 @@ instruction
     | assignment        # AssignInst
     | printStmt         # PrintInst
     | ifStmt            # IfInst
+    | forStmt           # ForInst
+    | transferStmt      # TransferInst
     | block             # BlockInst
     ;
 
@@ -28,6 +30,14 @@ assignment
 
 ifStmt
     : KW_IF expression block (KW_ELSE block)?
+    ;
+
+forStmt
+    : KW_FOR assignment expression SEMI assignment block
+    ;
+
+transferStmt
+    : (KW_BREAK | KW_CONTINUE) SEMI
     ;
 
 idList : ID (COMMA ID)* ;
@@ -64,6 +74,9 @@ KW_PRINT    : 'fmt.Print';
 KW_PRINTLN  : 'fmt.Println';
 KW_IF       : 'if';
 KW_ELSE     : 'else';
+KW_FOR      : 'for';
+KW_BREAK    : 'break';
+KW_CONTINUE : 'continue';
 
 PLUS : '+'; MINUS: '-'; MUL: '*'; DIV: '/'; MOD: '%';
 EQ: '=='; NEQ: '!='; GT: '>'; LT: '<'; GTE: '>='; LTE: '<=';

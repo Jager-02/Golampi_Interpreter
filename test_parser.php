@@ -7,16 +7,25 @@ use App\Interpreter\CompilerVisitor;
 use App\Interpreter\SymbolTable\Environment;
 
 $input = '
-    var edad int = 18;
+    var i int = 0;
     
-    if edad >= 18 {
-        fmt.Println("Es mayor de edad");
-        edad = 100;
-    } else {
-        fmt.Println("Es menor de edad");
+    // Ciclo del 0 al 10
+    for i = 0; i < 10; i = i + 1 {
+        
+        // Si es 1, saltar iteración (no imprime)
+        if i == 1 {
+            continue; 
+        }
+
+        // Si llega a 3, romper ciclo totalmente
+        if i == 3 {
+            break;
+        }
+        
+        fmt.Println("Numero:", i);
     }
     
-    fmt.Println("Edad final:", edad);
+    fmt.Println("Ciclo terminado");
 ';
 
 try {
