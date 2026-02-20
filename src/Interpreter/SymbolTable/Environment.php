@@ -88,4 +88,34 @@ class Environment
         }
         return null;
     }
+
+    public function getSymbolTable(): array
+    {
+        $symbols = [];
+
+        foreach ($this->vars as $id => $data) {
+            $type = $data['type'];
+            $rawVal = $data['value'];
+            $isConst = isset($data['is_const']) && $data['is_const'] === true;
+
+            // Sanitización de salida para evitar colapsos de JSON
+            if (is_object($rawVal)) {
+                $valStr = "[Instancia: " . get_class($rawVal) . "]";
+            } elseif (is_array($rawVal)) {
+                $valStr = "[Estructura Compuesta]";
+            } else {
+                $valStr = (string) $rawVal;
+            }
+
+            $symbols[] = [
+                'id' => $id,
+                'type' => $type,
+                'value' => $valStr,
+                'mutability' => $isConst ? 'Inmutable (Const)' : 'Mutable (Var)',
+                'scope' => 'Global'
+            ];
+        }
+
+        return $symbols;
+    }
 }
