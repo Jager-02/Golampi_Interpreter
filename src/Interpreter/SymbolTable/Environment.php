@@ -1,48 +1,91 @@
 <?php
-
 namespace App\Interpreter\SymbolTable;
 
 class Environment
 {
-    private array $vars = []; // Aquí guardaremos las variables: 'x' => Symbol
+    private array $vars = [];    // Variables locales
+    public ?Environment $previous; // Entorno padre (puede ser null si es el Global)
 
-    public function __construct() {}
+    // Modificamos el constructor para aceptar un padre opcional
+    public function __construct(?Environment $previous = null)
+    {
+        $this->previous = $previous;
+    }
 
     public function saveVariable(string $id, $value, string $type)
     {
         if (isset($this->vars[$id])) {
-            echo "Error Semántico: La variable '$id' ya existe.\n";
+            echo "Error Semántico: La variable '$id' ya existe en este ámbito.\n";
             return;
         }
-        // Guardamos un array con valor y tipo (simulación de la Tabla de Símbolos)
         $this->vars[$id] = ['value' => $value, 'type' => $type];
+    }
+
+    public function saveConstant(string $id, $value, string $type)
+    {
+        if (isset($this->vars[$id])) {
+            echo "Error Semántico: La constante '$id' ya existe en este ámbito.\n";
+            return;
+        }
+        $this->vars[$id] = [
+            'value' => $value,
+            'type' => $type,
+            'is_const' => true
+        ];
     }
 
     public function getVariable(string $id)
     {
+        // 1. Buscar en el ámbito actual
         if (isset($this->vars[$id])) {
             return $this->vars[$id];
         }
+
+        // 2. Si no está y tengo un padre, le pregunto al padre (Recursividad)
+        if ($this->previous !== null) {
+            return $this->previous->getVariable($id);
+        }
+
+        // 3. No existe en ningún lado
         echo "Error Semántico: La variable '$id' no existe.\n";
         return ['value' => null, 'type' => 'nil'];
     }
 
-    // Método para re-asignar valor (x = 20)
     public function assignVariable(string $id, $value)
     {
-        if (!isset($this->vars[$id])) {
-            echo "Error Semántico: La variable '$id' no ha sido declarada.\n";
+        // 1. Buscar en actual
+        if (isset($this->vars[$id])) {
+            $this->vars[$id]['value'] = $value;
             return;
         }
 
-        // Validación de Tipos Estricta
-        $currentType = $this->vars[$id]['type'];
+        // 2. Buscar en el padre
+        if ($this->previous !== null) {
+            $this->previous->assignVariable($id, $value);
+            return;
+        }
 
-        // Aquí podríamos validar si el tipo del nuevo valor coincide con $currentType
-        // Por simplicidad en esta fase, asumimos que el intérprete confía, 
-        // pero idealmente validaríamos aquí.
+        echo "Error Semántico: La variable '$id' no ha sido declarada.\n";
+    }
 
-        // Actualizamos solo el valor, el tipo se mantiene inmutable
-        $this->vars[$id]['value'] = $value;
+    // Método extra para obtener el entorno Global (útil para funciones)
+    public function getGlobal(): Environment
+    {
+        $env = $this;
+        while ($env->previous !== null) {
+            $env = $env->previous;
+        }
+        return $env;
+    }
+
+    public function getDefiningEnvironment(string $id): ?Environment
+    {
+        if (isset($this->vars[$id])) {
+            return $this; // Retorna la instancia actual de memoria
+        }
+        if ($this->previous !== null) {
+            return $this->previous->getDefiningEnvironment($id);
+        }
+        return null;
     }
 }

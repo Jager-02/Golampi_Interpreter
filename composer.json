@@ -1,10 +1,7 @@
 {
     "name": "usuario/golampi-interpreter",
-    "description": "Interpreter for OLC2",
-    "type": "project",
     "require": {
-        "php": "^8.0",
-        "antlr/antlr4-php-runtime": "^0.8"
+        "antlr/antlr4-php-runtime": "^0.6.0"
     },
     "autoload": {
         "psr-4": {

@@ -2,7 +2,8 @@
 
 namespace App\Interpreter;
 
-use GolampiBaseVisitor; // Clase generada por ANTLR (Global)
+
+use App\Interpreter\SymbolTable\Environment;
 use App\Interpreter\Expressions\Literal;
 use App\Interpreter\Instructions\PrintStmt;
 use App\Interpreter\Expressions\Arithmetic;
@@ -13,8 +14,28 @@ use App\Interpreter\Instructions\IfStmt;
 use App\Interpreter\Expressions\Relational;
 use App\Interpreter\Instructions\ForStmt;
 use App\Interpreter\Instructions\Transfer;
+use App\Interpreter\Instructions\FunctionStmt;
+use App\Interpreter\Instructions\ReturnStmt;
+use App\Interpreter\Expressions\Call;
+use App\Interpreter\Instructions\CallStmt;
+use App\Interpreter\Expressions\ArrayLiteral;
+use App\Interpreter\Expressions\AccessArray;
+use App\Interpreter\Instructions\AssignArray;
+use App\Interpreter\Instructions\StructDecl;
+use App\Interpreter\Expressions\InstantiateStruct;
+use App\Interpreter\Expressions\AccessStruct;
+use App\Interpreter\Instructions\AssignStruct;
+use App\Interpreter\Expressions\Logical;
+use App\Interpreter\Instructions\ConstDecl;
+use App\Interpreter\Instructions\ShortDecl;
+use App\Interpreter\Expressions\BuiltinNow;
+use App\Interpreter\Expressions\BuiltinTypeof;
+use App\Interpreter\Expressions\BuiltinSubstr;
+use App\Interpreter\Expressions\AddressOf;
+use App\Interpreter\Expressions\Dereference;
+use App\Interpreter\Instructions\AssignPointer;
 
-class CompilerVisitor extends GolampiBaseVisitor
+class CompilerVisitor extends \GolampiBaseVisitor
 {
 
     // 1. Visitante de Inicio (Raíz)
@@ -61,6 +82,37 @@ class CompilerVisitor extends GolampiBaseVisitor
 
         if ($ctx->transferStmt() !== null) {
             return $this->visitTransferInst($ctx); // Usamos el wrapper manual
+        }
+
+        if ($ctx->funcDeclaration() !== null) {
+            return $this->visitFuncDeclaration($ctx->funcDeclaration());
+        }
+
+        if ($ctx->returnStmt() !== null) {
+            return $this->visitReturnInst($ctx->returnStmt()); // Wrapper manual o auto
+        }
+
+        if ($ctx->callStmt() !== null) {
+            return $this->visitCallInst($ctx->callStmt());
+        }
+
+        if ($ctx->assignArrayInst() !== null) {
+            return $this->visitAssignArrayInst($ctx->assignArrayInst());
+        }
+
+        if ($ctx->assignStructInst() !== null) {
+            return $this->visitAssignStructInst($ctx->assignStructInst());
+        }
+
+        if ($ctx->constDeclInst() !== null) {
+            return $this->visitConstDeclInst($ctx->constDeclInst());
+        }
+        if ($ctx->shortDeclInst() !== null) {
+            return $this->visitShortDeclInst($ctx->shortDeclInst());
+        }
+
+        if ($ctx->assignPointerInst() !== null) {
+            return $this->visitAssignPointerInst($ctx->assignPointerInst());
         }
 
         return null;
@@ -176,6 +228,19 @@ class CompilerVisitor extends GolampiBaseVisitor
         $col = $ctx->start->getCharPositionInLine();
 
         return new Relational($left, $operator, $right, $line, $col);
+    }
+
+    public function visitExprLogical($ctx)
+    {
+        $leftExpr = $this->visit($ctx->expression(0));
+        // getChild(1) obtiene el operador que está en medio (&& o ||)
+        $operator = $ctx->getChild(1)->getText();
+        $rightExpr = $this->visit($ctx->expression(1));
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+
+        return new Logical($leftExpr, $operator, $rightExpr, $line, $col);
     }
 
     public function visitVarDeclaration($ctx)
@@ -304,5 +369,307 @@ class CompilerVisitor extends GolampiBaseVisitor
         $col = $transferCtx->start->getCharPositionInLine();
 
         return new Transfer($type, $line, $col);
+    }
+
+    public function visitFuncDeclaration($ctx)
+    {
+        $id = $ctx->ID()->getText();
+
+        // Parámetros
+        $params = [];
+        if ($ctx->params() !== null) {
+            foreach ($ctx->params()->param() as $p) {
+                $params[] = [
+                    'id' => $p->ID()->getText(),
+                    'type' => $p->type()->getText()
+                ];
+            }
+        }
+
+        // Tipos de retorno (Múltiples)
+        $returnTypes = [];
+        if ($ctx->typeList() !== null) {
+            // Iteramos sobre todos los tipos definidos separados por coma
+            foreach ($ctx->typeList()->type() as $typeCtx) {
+                $returnTypes[] = $typeCtx->getText();
+            }
+        }
+
+        // Si no hay firma de retorno, asignamos void por defecto en la posición 0
+        if (empty($returnTypes)) {
+            $returnTypes[] = 'void';
+        }
+
+        // Bloque de código
+        $block = $this->visitBlock($ctx->block());
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+
+        // Enviamos el arreglo $returnTypes en lugar del string $returnType
+        return new FunctionStmt($id, $params, $returnTypes, $block, $line, $col);
+    }
+
+    public function visitReturnInst($ctx)
+    {
+        $expressions = [];
+
+        if ($ctx->returnStmt()->expressionList() !== null) {
+            foreach ($ctx->returnStmt()->expressionList()->expression() as $exprCtx) {
+                $expressions[] = $this->visit($exprCtx);
+            }
+        }
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+
+        return new ReturnStmt($expressions, $line, $col);
+    }
+
+    public function visitCallExpr($ctx)
+    {
+        // 1. BAJAR AL NODO HIJO
+        // El contexto actual ($ctx) es 'expression', necesitamos obtener 'call'
+        $callCtx = $ctx->call();
+
+        // 2. Ahora sí obtenemos el ID y la lista desde el hijo
+        $id = $callCtx->ID()->getText();
+
+        $args = [];
+        // OJO: expressionList también está dentro de callCtx, no en ctx
+        if ($callCtx->expressionList() !== null) {
+            foreach ($callCtx->expressionList()->expression() as $exprCtx) {
+                $args[] = $this->visit($exprCtx);
+            }
+        }
+
+        $line = $callCtx->start->getLine();
+        $col = $callCtx->start->getCharPositionInLine();
+
+        return new \App\Interpreter\Expressions\Call($id, $args, $line, $col);
+    }
+
+    public function visitCallInst($ctx)
+    {
+        // 1. BAJAR NIVELES: Instruction -> CallStmt -> Call
+        // $ctx es CallInstContext
+        // $ctx->callStmt() es CallStmtContext
+        // $ctx->callStmt()->call() es CallContext
+        $callNode = $ctx->callStmt()->call();
+
+        // 2. Extraer datos (Igual que hicimos en las expresiones)
+        $id = $callNode->ID()->getText();
+        $args = [];
+
+        if ($callNode->expressionList() !== null) {
+            foreach ($callNode->expressionList()->expression() as $exprCtx) {
+                $args[] = $this->visit($exprCtx);
+            }
+        }
+
+        $line = $callNode->start->getLine();
+        $col = $callNode->start->getCharPositionInLine();
+
+        // 3. Crear la Expresión de Llamada
+        $callExpr = new \App\Interpreter\Expressions\Call($id, $args, $line, $col);
+
+        // 4. Retornar la Instrucción (CallStmt) que envuelve a la expresión
+        return new \App\Interpreter\Instructions\CallStmt($callExpr, $line, $col);
+    }
+
+    public function visitArrayLiteralExpr($ctx)
+    {
+        $exprs = [];
+        if ($ctx->expressionList() !== null) {
+            foreach ($ctx->expressionList()->expression() as $exprCtx) {
+                $exprs[] = $this->visit($exprCtx);
+            }
+        }
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new ArrayLiteral($exprs, $line, $col);
+    }
+
+    public function visitAccessArrayExpr($ctx)
+    {
+        // expression(0) es el arreglo, expression(1) es el índice
+        $arrayExpr = $this->visit($ctx->expression(0));
+        $indexExpr = $this->visit($ctx->expression(1));
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new AccessArray($arrayExpr, $indexExpr, $line, $col);
+    }
+
+    public function visitAssignArrayInst($ctx)
+    {
+        $id = $ctx->ID()->getText();
+
+        $indexExprs = [];
+        // Usamos la etiqueta 'indexes' que definimos en la gramática
+        foreach ($ctx->indexes() as $idxCtx) {
+            $indexExprs[] = $this->visit($idxCtx);
+        }
+
+        // Usamos la etiqueta 'val'
+        $valueExpr = $this->visit($ctx->val());
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+
+        return new AssignArray($id, $indexExprs, $valueExpr, $line, $col);
+    }
+
+    public function visitStructDeclInst($ctx)
+    {
+        $id = $ctx->ID()->getText();
+
+        $fields = [];
+        // Iterar sobre los campos definidos en la regla structField
+        foreach ($ctx->structField() as $fieldCtx) {
+            $fieldId = $fieldCtx->ID()->getText();
+            $fieldType = $fieldCtx->type()->getText();
+            $fields[$fieldId] = $fieldType;
+        }
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+
+        return new StructDecl($id, $fields, $line, $col);
+    }
+
+    public function visitInstantiateStructExpr($ctx)
+    {
+        $structId = $ctx->ID()->getText();
+
+        $args = [];
+        if ($ctx->expressionList() !== null) {
+            foreach ($ctx->expressionList()->expression() as $exprCtx) {
+                $args[] = $this->visit($exprCtx);
+            }
+        }
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+
+        return new InstantiateStruct($structId, $args, $line, $col);
+    }
+
+    public function visitAccessStructExpr($ctx)
+    {
+        $leftExpr = $this->visit($ctx->expression());
+        $property = $ctx->ID()->getText();
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+
+        return new AccessStruct($leftExpr, $property, $line, $col);
+    }
+
+    public function visitAssignStructInst($ctx)
+    {
+        $idCtxArray = $ctx->ID();
+
+        // El primer ID es la variable base (ej: 'persona' en persona.edad)
+        $baseId = $idCtxArray[0]->getText();
+
+        // Los siguientes IDs son la cadena de propiedades (ej: ['edad'])
+        $properties = [];
+        for ($i = 1; $i < count($idCtxArray); $i++) {
+            $properties[] = $idCtxArray[$i]->getText();
+        }
+
+        $valueExpr = $this->visit($ctx->expression());
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+
+        return new AssignStruct($baseId, $properties, $valueExpr, $line, $col);
+    }
+
+    public function visitConstDeclInst($ctx)
+    {
+        $id = $ctx->ID()->getText();
+        $type = $ctx->type()->getText();
+        $expression = $this->visit($ctx->expression());
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+
+        return new ConstDecl($id, $type, $expression, $line, $col);
+    }
+
+    public function visitShortDeclInst($ctx)
+    {
+        $ids = [];
+        // Extraer la lista de IDs de la regla idList
+        foreach ($ctx->idList()->ID() as $idNode) {
+            $ids[] = $idNode->getText();
+        }
+
+        $expressions = [];
+        foreach ($ctx->expressionList()->expression() as $exprCtx) {
+            $expressions[] = $this->visit($exprCtx);
+        }
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+
+        return new ShortDecl($ids, $expressions, $line, $col);
+    }
+
+    public function visitBuiltinNowExpr($ctx)
+    {
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new BuiltinNow($line, $col);
+    }
+
+    public function visitBuiltinTypeofExpr($ctx)
+    {
+        $expr = $this->visit($ctx->expression());
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new BuiltinTypeof($expr, $line, $col);
+    }
+
+    public function visitBuiltinSubstrExpr($ctx)
+    {
+        $strExpr = $this->visit($ctx->expression(0));
+        $startExpr = $this->visit($ctx->expression(1));
+        $lengthExpr = $this->visit($ctx->expression(2));
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new BuiltinSubstr($strExpr, $startExpr, $lengthExpr, $line, $col);
+    }
+
+    public function visitAddressOfExpr($ctx)
+    {
+        // Asumimos que el hijo derecho de & es un ID directo para mantener el rigor del alcance
+        $targetId = $ctx->expression()->getText();
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new AddressOf($targetId, $line, $col);
+    }
+
+    public function visitDereferenceExpr($ctx)
+    {
+        $ptrExpr = $this->visit($ctx->expression());
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new Dereference($ptrExpr, $line, $col);
+    }
+
+    public function visitAssignPointerInst($ctx)
+    {
+        $ptrExpr = $this->visit($ctx->expression(0));
+        $valueExpr = $this->visit($ctx->expression(1));
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new AssignPointer($ptrExpr, $valueExpr, $line, $col);
     }
 }
