@@ -50,6 +50,16 @@ interface GolampiVisitor extends ParseTreeVisitor
 	public function visitAssignInst(Context\AssignInstContext $context);
 
 	/**
+	 * Visit a parse tree produced by the `IncDecInst` labeled alternative
+	 * in {@see GolampiParser::instruction()}.
+	 *
+	 * @param Context\IncDecInstContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitIncDecInst(Context\IncDecInstContext $context);
+
+	/**
 	 * Visit a parse tree produced by the `AssignPointerInst` labeled alternative
 	 * in {@see GolampiParser::instruction()}.
 	 *
@@ -108,6 +118,16 @@ interface GolampiVisitor extends ParseTreeVisitor
 	 * @return mixed The visitor result.
 	 */
 	public function visitIfInst(Context\IfInstContext $context);
+
+	/**
+	 * Visit a parse tree produced by the `SwitchInst` labeled alternative
+	 * in {@see GolampiParser::instruction()}.
+	 *
+	 * @param Context\SwitchInstContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitSwitchInst(Context\SwitchInstContext $context);
 
 	/**
 	 * Visit a parse tree produced by the `ForInst` labeled alternative
@@ -208,6 +228,15 @@ interface GolampiVisitor extends ParseTreeVisitor
 	public function visitVarDeclaration(Context\VarDeclarationContext $context);
 
 	/**
+	 * Visit a parse tree produced by {@see GolampiParser::shortDecl()}.
+	 *
+	 * @param Context\ShortDeclContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitShortDecl(Context\ShortDeclContext $context);
+
+	/**
 	 * Visit a parse tree produced by {@see GolampiParser::printStmt()}.
 	 *
 	 * @param Context\PrintStmtContext $context The parse tree.
@@ -235,13 +264,79 @@ interface GolampiVisitor extends ParseTreeVisitor
 	public function visitIfStmt(Context\IfStmtContext $context);
 
 	/**
-	 * Visit a parse tree produced by {@see GolampiParser::forStmt()}.
+	 * Visit a parse tree produced by the `ForInfinite` labeled alternative
+	 * in {@see GolampiParser::forStmt()}.
 	 *
-	 * @param Context\ForStmtContext $context The parse tree.
+	 * @param Context\ForInfiniteContext $context The parse tree.
 	 *
 	 * @return mixed The visitor result.
 	 */
-	public function visitForStmt(Context\ForStmtContext $context);
+	public function visitForInfinite(Context\ForInfiniteContext $context);
+
+	/**
+	 * Visit a parse tree produced by the `ForWhile` labeled alternative
+	 * in {@see GolampiParser::forStmt()}.
+	 *
+	 * @param Context\ForWhileContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitForWhile(Context\ForWhileContext $context);
+
+	/**
+	 * Visit a parse tree produced by the `ForClassic` labeled alternative
+	 * in {@see GolampiParser::forStmt()}.
+	 *
+	 * @param Context\ForClassicContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitForClassic(Context\ForClassicContext $context);
+
+	/**
+	 * Visit a parse tree produced by {@see GolampiParser::forInit()}.
+	 *
+	 * @param Context\ForInitContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitForInit(Context\ForInitContext $context);
+
+	/**
+	 * Visit a parse tree produced by {@see GolampiParser::forUpdate()}.
+	 *
+	 * @param Context\ForUpdateContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitForUpdate(Context\ForUpdateContext $context);
+
+	/**
+	 * Visit a parse tree produced by {@see GolampiParser::switchStmt()}.
+	 *
+	 * @param Context\SwitchStmtContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitSwitchStmt(Context\SwitchStmtContext $context);
+
+	/**
+	 * Visit a parse tree produced by {@see GolampiParser::caseBlock()}.
+	 *
+	 * @param Context\CaseBlockContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitCaseBlock(Context\CaseBlockContext $context);
+
+	/**
+	 * Visit a parse tree produced by {@see GolampiParser::defaultBlock()}.
+	 *
+	 * @param Context\DefaultBlockContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitDefaultBlock(Context\DefaultBlockContext $context);
 
 	/**
 	 * Visit a parse tree produced by {@see GolampiParser::transferStmt()}.
@@ -403,16 +498,6 @@ interface GolampiVisitor extends ParseTreeVisitor
 	public function visitInstantiateStructExpr(Context\InstantiateStructExprContext $context);
 
 	/**
-	 * Visit a parse tree produced by the `ExprNot` labeled alternative
-	 * in {@see GolampiParser::expression()}.
-	 *
-	 * @param Context\ExprNotContext $context The parse tree.
-	 *
-	 * @return mixed The visitor result.
-	 */
-	public function visitExprNot(Context\ExprNotContext $context);
-
-	/**
 	 * Visit a parse tree produced by the `ExprRelational` labeled alternative
 	 * in {@see GolampiParser::expression()}.
 	 *
@@ -483,6 +568,16 @@ interface GolampiVisitor extends ParseTreeVisitor
 	public function visitExprUnary(Context\ExprUnaryContext $context);
 
 	/**
+	 * Visit a parse tree produced by the `ImplicitArrayLiteralExpr` labeled alternative
+	 * in {@see GolampiParser::expression()}.
+	 *
+	 * @param Context\ImplicitArrayLiteralExprContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitImplicitArrayLiteralExpr(Context\ImplicitArrayLiteralExprContext $context);
+
+	/**
 	 * Visit a parse tree produced by the `AccessArrayExpr` labeled alternative
 	 * in {@see GolampiParser::expression()}.
 	 *
@@ -501,16 +596,6 @@ interface GolampiVisitor extends ParseTreeVisitor
 	 * @return mixed The visitor result.
 	 */
 	public function visitCallExpr(Context\CallExprContext $context);
-
-	/**
-	 * Visit a parse tree produced by the `ExprUnaryMinus` labeled alternative
-	 * in {@see GolampiParser::expression()}.
-	 *
-	 * @param Context\ExprUnaryMinusContext $context The parse tree.
-	 *
-	 * @return mixed The visitor result.
-	 */
-	public function visitExprUnaryMinus(Context\ExprUnaryMinusContext $context);
 
 	/**
 	 * Visit a parse tree produced by the `BuiltinSubstrExpr` labeled alternative

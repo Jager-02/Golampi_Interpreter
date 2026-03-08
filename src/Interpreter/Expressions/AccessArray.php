@@ -17,31 +17,36 @@ class AccessArray extends Expression
     }
 
     public function interpret(Environment $environment)
-    {
-        // 1. Evaluar la estructura base
-        $arrayData = $this->arrayExpr->interpret($environment);
-        if ($arrayData['type'] !== 'array') {
-            echo "Error Semántico: Se intentó indexar algo que no es un arreglo en línea $this->line.\n";
-            return ['value' => null, 'type' => 'nil'];
+{
+    $arrayData = $this->arrayExpr->interpret($environment);
+    
+    // Si es un puntero a un arreglo (como en sortRef), desempaquetamos el entorno original
+    if ($arrayData['type'] === 'pointer' && is_array($arrayData['value'])) {
+        $targetId = $arrayData['value']['id'];
+        $targetEnv = $arrayData['value']['env'];
+        $targetVar = $targetEnv->getVariable($targetId);
+        if ($targetVar !== null) {
+            $arrayData = ['value' => $targetVar['value'], 'type' => $targetVar['type']];
         }
-
-        // 2. Evaluar el índice
-        $indexData = $this->indexExpr->interpret($environment);
-        if ($indexData['type'] !== 'int') {
-            echo "Error Semántico: El índice del arreglo debe ser de tipo 'int' en línea $this->line.\n";
-            return ['value' => null, 'type' => 'nil'];
-        }
-
-        $array = $arrayData['value'];
-        $index = $indexData['value'];
-
-        // 3. Bounds Checking (Protección de Memoria)
-        if ($index < 0 || $index >= count($array)) {
-            echo "Error en Tiempo de Ejecución: Índice $index fuera de los límites (Tamaño: " . count($array) . ") en línea $this->line.\n";
-            return ['value' => null, 'type' => 'nil'];
-        }
-
-        // 4. Retornar el elemento extraído
-        return $array[$index];
     }
+
+    $indexData = $this->indexExpr->interpret($environment);
+    $arrayVal = $arrayData['value'];
+    $indexVal = $indexData['value'];
+
+    if (!is_array($arrayVal)) {
+        echo "Error de Ejecución: La variable '{$arrayData['type']}' no es un arreglo en línea {$this->line}.\n";
+        return ['value' => null, 'type' => 'nil'];
+    }
+
+    if (!isset($arrayVal[$indexVal])) {
+        return ['value' => null, 'type' => 'nil'];
+    }
+
+    $val = $arrayVal[$indexVal];
+    // Inferencia de tipo del elemento
+    $type = is_array($val) ? 'array' : 'any'; 
+
+    return ['value' => $val, 'type' => $type];
+}
 }

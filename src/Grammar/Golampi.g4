@@ -10,16 +10,17 @@ structField
     : ID type SEMI?
     ;
 
-
 instruction
     : varDeclaration    # VarDeclInst
     | assignment        # AssignInst
+    | ID (INC | DEC) SEMI? # IncDecInst
     | MUL expression ASSIGN expression SEMI? # AssignPointerInst
     | ID (LBRACKET indexes+=expression RBRACKET)+ ASSIGN val=expression SEMI? # AssignArrayInst
     | KW_TYPE ID KW_STRUCT LBRACE structField* RBRACE           # StructDeclInst
     | ID (DOT ID)+ ASSIGN expression SEMI?                      # AssignStructInst
     | printStmt         # PrintInst
     | ifStmt            # IfInst
+    | switchStmt        # SwitchInst
     | forStmt           # ForInst
     | transferStmt      # TransferInst
     | funcDeclaration   # FuncDeclInst
@@ -27,7 +28,7 @@ instruction
     | callStmt          # CallInst
     | block             # BlockInst
     | KW_CONST ID type ASSIGN expression SEMI?          # ConstDeclInst
-    | idList DECL_SHORT expressionList SEMI?            # ShortDeclInst
+    | shortDecl SEMI?                                   # ShortDeclInst
     ;
 
 block : LBRACE instruction* RBRACE;
@@ -36,12 +37,16 @@ varDeclaration
     : KW_VAR idList type (ASSIGN expressionList)? SEMI? 
     ;
 
+shortDecl 
+    : idList DECL_SHORT expressionList 
+    ;
+
 printStmt
     : (KW_PRINT | KW_PRINTLN) LPAREN expressionList? RPAREN SEMI?
     ;
 
 assignment
-    : ID ASSIGN expression SEMI?
+    : ID (ASSIGN | ADD_ASSIGN | SUB_ASSIGN | MUL_ASSIGN | DIV_ASSIGN) expression SEMI?
     ;
 
 ifStmt
@@ -49,7 +54,24 @@ ifStmt
     ;
 
 forStmt
-    : KW_FOR assignment expression SEMI assignment block
+    : KW_FOR block                                                               # ForInfinite
+    | KW_FOR expression block                                                    # ForWhile
+    | KW_FOR init=forInit SEMI expression SEMI update=forUpdate block            # ForClassic
+    ;
+
+forInit: assignment | shortDecl ;
+forUpdate: assignment | ID (INC|DEC) ;
+
+switchStmt
+    : KW_SWITCH expression LBRACE caseBlock* defaultBlock? RBRACE
+    ;
+
+caseBlock
+    : KW_CASE expression COLON instruction*
+    ;
+
+defaultBlock
+    : KW_DEFAULT COLON instruction*
     ;
 
 transferStmt
@@ -61,7 +83,7 @@ typeList
     ;
 
 funcDeclaration
-    : KW_FUNC ID LPAREN params? RPAREN typeList? block
+    : KW_FUNC ID LPAREN params? RPAREN (type | LPAREN typeList RPAREN)? block
     ;
 
 params
@@ -77,7 +99,7 @@ call
     ;
 
 returnStmt
-    : KW_RETURN expressionList? SEMI
+    : KW_RETURN expressionList? SEMI?
     ;
 
 callStmt
@@ -88,36 +110,47 @@ idList : ID (COMMA ID)* ;
 expressionList : expression (COMMA expression)* ;
 
 type
-    : KW_INT | KW_FLOAT | KW_BOOL | KW_STRING | KW_RUNE | KW_ARRAY | ID ;
+    : KW_INT | KW_FLOAT | KW_BOOL | KW_STRING | KW_RUNE | ID 
+    | LBRACKET expression? RBRACKET type
+    ;
 
 expression
-    : LPAREN expression RPAREN                    # ExprParen
-    | MINUS expression                            # ExprUnary
-    | NOT expression                              # ExprUnary
-    | expression (MUL | DIV | MOD) expression     # ExprArithmetic
-    | expression (PLUS | MINUS) expression        # ExprArithmetic
-    | expression (GT | LT | GTE | LTE) expression # ExprRelational
-    | expression (EQ | NEQ) expression            # ExprRelational
-    | expression AND expression                   # ExprLogical
-    | expression OR expression                    # ExprLogical
-    | call                                        # CallExpr
-    | expression LBRACKET expression RBRACKET     # AccessArrayExpr
+    // 1. Accesos (Máxima Prioridad - Left Recursive)
+    : expression LBRACKET expression RBRACKET     # AccessArrayExpr
     | expression DOT ID                           # AccessStructExpr
+
+    // 2. Unarios y Punteros
     | AMPERSAND expression                        # AddressOfExpr
     | MUL expression                              # DereferenceExpr
-    | MINUS expression                            # ExprUnaryMinus
-    | NOT expression                              # ExprNot
+    | MINUS expression                            # ExprUnary
+    | NOT expression                              # ExprUnary
+
+    // 3. Aritmética
     | expression (MUL | DIV | MOD) expression     # ExprArithmetic
+    | expression (PLUS | MINUS) expression        # ExprArithmetic
+
+    // 4. Relacionales
+    | expression (GT | LT | GTE | LTE) expression # ExprRelational
+    | expression (EQ | NEQ) expression            # ExprRelational
+
+    // 5. Lógicos (Menor Prioridad)
+    | expression AND expression                   # ExprLogical
+    | expression OR expression                    # ExprLogical
+
+    // 6. Agrupación, Llamadas, Literales y Átomos (No recursivos por la izquierda)
+    | LPAREN expression RPAREN                    # ExprParen
+    | call                                        # CallExpr
     | ID LBRACE expressionList? RBRACE            # InstantiateStructExpr
-    | LBRACKET expressionList? RBRACKET           # ArrayLiteralExpr
-    | KW_NOW LPAREN RPAREN                                                  # BuiltinNowExpr
+    | LBRACKET expression? RBRACKET type LBRACE expressionList? RBRACE # ArrayLiteralExpr
+    | LBRACE expressionList? RBRACE               # ImplicitArrayLiteralExpr
+    | KW_NOW LPAREN RPAREN                        # BuiltinNowExpr
     | KW_SUBSTR LPAREN expression COMMA expression COMMA expression RPAREN  # BuiltinSubstrExpr
-    | KW_TYPEOF LPAREN expression RPAREN                                    # BuiltinTypeofExpr
+    | KW_TYPEOF LPAREN expression RPAREN          # BuiltinTypeofExpr
     | atom                                        # ExprAtom
     ;
 
 atom
-    : INT_LITERAL | FLOAT_LITERAL | STRING_LITERAL | BOOL_LITERAL | ID ;
+    : INT_LITERAL | FLOAT_LITERAL | STRING_LITERAL | BOOL_LITERAL | RUNE_LITERAL | KW_NIL | ID ;
 
 /* --- LEXER (Tokens) --- */
 
@@ -142,24 +175,36 @@ KW_TYPE     : 'type';
 KW_CONST    : 'const';
 KW_NOW      : 'now';
 KW_SUBSTR   : 'substr';
-KW_TYPEOF   : 'typeof';
+KW_TYPEOF   : 'typeOf' | 'typeof';
 DECL_SHORT  : ':=';
 DOT         : '.';
 AMPERSAND   : '&';
+KW_SWITCH   : 'switch';
+KW_CASE     : 'case';
+KW_DEFAULT  : 'default';
+ADD_ASSIGN  : '+=';
+SUB_ASSIGN  : '-=';
+MUL_ASSIGN  : '*=';
+DIV_ASSIGN  : '/=';
+KW_NIL      : 'nil';
+INC         : '++';
+DEC         : '--';
 
 PLUS : '+'; MINUS: '-'; MUL: '*'; DIV: '/'; MOD: '%';
-EQ: '=='; NEQ: '!='; GT: '>'; LT: '<'; GTE: '>='; LTE: '<=';
+EQ: '=='; NEQ: '!='; GT: '>';
+LT: '<'; GTE: '>='; LTE: '<=';
 AND: '&&'; OR: '||'; NOT: '!'; ASSIGN: '=';
 
-LPAREN: '('; RPAREN: ')'; LBRACE: '{'; RBRACE: '}';
+LPAREN: '('; RPAREN: ')'; LBRACE: '{';
+RBRACE: '}';
 COMMA: ','; SEMI: ';'; COLON: ':'; LBRACKET: '['; RBRACKET: ']';
 
 BOOL_LITERAL   : 'true' | 'false';
 INT_LITERAL    : [0-9]+;
 FLOAT_LITERAL  : [0-9]+ '.' [0-9]+;
 STRING_LITERAL : '"' .*? '"';
+RUNE_LITERAL   : '\'' ~['\r\n\\] '\'' ;
 ID             : [a-zA-Z_] [a-zA-Z0-9_]*;
-
-WS      : [ \t\r\n]+ -> skip;
-COMMENT : '//' ~[\r\n]* -> skip;
-BLOCK_COMMENT : '/*' .*? '*/' -> skip;
+WS             : [ \t\r\n]+ -> skip;
+COMMENT        : '//' ~[\r\n]* -> skip;
+BLOCK_COMMENT  : '/*' .*? '*/' -> skip;

@@ -2,245 +2,284 @@
 <html lang="es">
 
 <head>
+    <meta charset="UTF-8">
+    <title>Golampi IDE - Professional Edition</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/viz.js/2.1.2/viz.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/viz.js/2.1.2/full.render.js"></script>
-    <meta charset="UTF-8">
-    <title>Golampi IDE</title>
+    <script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"></script>
+
     <style>
-        body {
-            font-family: monospace;
-            background: #1e1e1e;
-            color: #d4d4d4;
-            padding: 20px;
+        :root {
+            --bg-dark: #1e1e1e;
+            --panel-bg: #252526;
+            --border-color: #333;
+            --accent: #007acc;
+            --text-color: #d4d4d4;
         }
 
-        .container {
-            display: flex;
-            gap: 20px;
-            height: 90vh;
+        body, html {
+            margin: 0; padding: 0; height: 100%;
+            background: var(--bg-dark); color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden; /* Evita scroll doble en la página */
         }
 
-        .editor-pane,
-        .console-pane {
-            flex: 1;
+        /* Layout Principal con Grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 60vh 40vh;
+            height: 100vh;
+            gap: 4px;
+            background: #000;
+        }
+
+        .panel {
+            background: var(--panel-bg);
             display: flex;
             flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
         }
 
-        textarea {
-            flex: 1;
-            background: #252526;
-            color: #9cdcfe;
-            border: 1px solid #333;
-            padding: 15px;
-            font-size: 14px;
-            resize: none;
-        }
-
-        .console {
-            background: #000;
-            color: #0f0;
-            border: 1px solid #333;
-            padding: 15px;
-            font-size: 14px;
-            overflow-y: auto;
-            flex: 1;
-            white-space: pre-wrap;
-        }
-
-        button {
-            padding: 10px;
-            background: #007acc;
-            color: white;
-            border: none;
-            cursor: pointer;
+        .panel-header {
+            background: #333;
+            padding: 8px 15px;
+            font-size: 11px;
+            text-transform: uppercase;
             font-weight: bold;
-            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            letter-spacing: 1px;
+            color: #aaa;
         }
 
-        button:hover {
-            background: #005f9e;
+        /* Editor de Código */
+        #editor {
+            flex: 1;
+            background: #1e1e1e;
+            color: #9cdcfe;
+            border: none;
+            padding: 15px;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 14px;
+            outline: none;
+            resize: none;
+            line-height: 1.5;
+        }
+
+        /* Contenedor del AST */
+        #ast-container {
+            flex: 1;
+            background: #f0f0f0; /* Fondo claro para resaltar el grafo */
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Consola de Salida */
+        .console {
+            flex: 1;
+            background: #000;
+            color: #d4d4d4;
+            padding: 12px;
+            font-family: 'Consolas', monospace;
+            font-size: 13px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            border-top: 1px solid #333;
+        }
+
+        /* Tabla de Símbolos */
+        .table-wrapper {
+            flex: 1;
+            overflow-y: auto;
+            background: #252526;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 15px;
-            color: #d4d4d4;
-            font-size: 13px;
-        }
-
-        th,
-        td {
-            border: 1px solid #333;
-            padding: 8px;
-            text-align: left;
+            font-size: 12px;
         }
 
         th {
-            background-color: #252526;
-            color: #569cd6;
+            position: sticky;
+            top: 0;
+            background: #3c3c3c;
+            color: #eee;
+            padding: 10px;
+            text-align: left;
+            z-index: 10;
+            border-bottom: 2px solid #555;
         }
 
-        .tables-pane {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            background: #1e1e1e;
-            padding: 15px;
-            border: 1px solid #333;
-            overflow-y: auto;
+        td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #333;
+            font-family: 'Consolas', monospace;
         }
 
+        tr:hover { background: #2a2d2e; }
 
-
-        .layout-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            grid-template-rows: 1fr 1fr;
-            gap: 20px;
-            height: 95vh;
+        /* Botón de Ejecución */
+        .btn-run {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            cursor: pointer;
+            border-radius: 2px;
+            font-size: 11px;
+            transition: 0.2s;
         }
 
-        .full-col {
-            grid-column: span 2;
-        }
-
-        #ast-container {
-            width: 100%;
-            height: 400px;
-            border: 1px solid #333;
-            overflow: hidden;
-            background: #1e1e1e;
-            margin-top: 15px;
-        }
-
-        #ast-container svg {
-            width: 100%;
-            height: 100%;
-        }
+        .btn-run:hover { background: #1a8ad4; }
     </style>
 </head>
 
 <body>
-    <div class="layout-grid">
-        <div class="editor-pane">
-            <button onclick="ejecutarCodigo()">Ejecutar Código</button>
-            <textarea id="sourceCode" spellcheck="false">
-var factor int = 10;
-const pi float32 = 3.14159;
 
-func main() {
-    var resultado int = factor * 5;
-    fmt.Println("Ejecución completada. Resultado:", resultado);
-}
-        </textarea>
+    <div class="main-grid">
+        <div class="panel">
+            <div class="panel-header">
+                Editor de Código Golampi
+                <button class="btn-run" onclick="executeCode()">EJECUTAR CÓDIGO</button>
+            </div>
+            <textarea id="editor" placeholder="// Escribe tu código Golampi aquí..."></textarea>
         </div>
 
-        <div class="console-pane">
-            <h3 style="margin:0 0 10px 0; color:#ce9178;">Terminal de Salida</h3>
-            <div id="outputConsole" class="console">Esperando ejecución...</div>
+        <div class="panel">
+            <div class="panel-header">Árbol de Sintaxis Abstracta (AST)</div>
+            <div id="ast-container">
+                <div style="color:#666; padding:20px; text-align:center;">El árbol aparecerá aquí...</div>
+            </div>
         </div>
 
-        <div class="tables-pane full-col">
-            <h3 style="margin:0; color:#4ec9b0;">Tabla de Símbolos Global</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Tipo</th>
-                        <th>Valor</th>
-                        <th>Mutabilidad</th>
-                        <th>Entorno</th>
-                    </tr>
-                </thead>
-                <tbody id="symbolTableBody">
-                    <tr>
-                        <td colspan="5" style="text-align:center;">Sin datos</td>
-                    </tr>
-                </tbody>
-            </table>
+        <div class="panel">
+            <div class="panel-header">Terminal de Salida</div>
+            <div id="console" class="console">>_ Esperando ejecución...</div>
         </div>
 
-        <div class="ast-pane full-col">
-            <h3 style="margin:0; color:#c586c0;">Árbol de Sintaxis (AST)</h3>
-            <div id="ast-container"></div>
+        <div class="panel">
+            <div class="panel-header">Tabla de Símbolos (Memoria)</div>
+            <div class="table-wrapper">
+                <table id="symbol-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Tipo</th>
+                            <th>Valor</th>
+                            <th>Ámbito</th>
+                            <th>Mutabilidad</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="5" style="text-align:center; color:#666; padding:20px;">
+                                No hay datos en memoria.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
-
     </div>
-    <script>
-        async function ejecutarCodigo() {
-            const code = document.getElementById('sourceCode').value;
-            const consoleDiv = document.getElementById('outputConsole');
-            const tbody = document.getElementById('symbolTableBody');
 
-            consoleDiv.innerHTML = "Compilando...";
+    <script>
+        // Variable global para persistir la instancia de Pan & Zoom
+        let panZoomInstance = null;
+
+        async function executeCode() {
+            const code = document.getElementById('editor').value;
+            const consoleDiv = document.getElementById('console');
+            const tbody = document.querySelector('#symbol-table tbody');
+            const astContainer = document.getElementById('ast-container');
+
+            if (!code.trim()) {
+                consoleDiv.innerHTML = "<span style='color:orange;'>[Aviso]: El editor está vacío.</span>";
+                return;
+            }
+
+            consoleDiv.innerHTML = ">_ Compilando y ejecutando...";
             tbody.innerHTML = "<tr><td colspan='5' style='text-align:center;'>Procesando memoria...</td></tr>";
 
             try {
-                // 1. Petición al Servidor (Pausa la ejecución hasta que el backend responda)
                 const response = await fetch('api.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ code: code })
                 });
 
-                // 2. Recepción y decodificación estricta del Payload
                 const data = await response.json();
 
-                // 3. Renderizar Salida Estándar
-                consoleDiv.innerHTML = data.output || "Ejecución finalizada sin salida en consola.";
+                // 1. Renderizar Consola
+                consoleDiv.innerHTML = data.output || ">_ Ejecución finalizada (sin salida).";
 
-                // 4. Renderizar Tabla de Símbolos
+                // 2. Renderizar Tabla de Símbolos
                 tbody.innerHTML = "";
                 if (data.symbols && data.symbols.length > 0) {
                     data.symbols.forEach(sym => {
-                        tbody.innerHTML += `<tr>
-                        <td>${sym.id}</td>
-                        <td style="color:#569cd6;">${sym.type}</td>
-                        <td style="color:#b5cea8;">${sym.value}</td>
-                        <td style="color:#c586c0;">${sym.mutability}</td>
-                        <td>${sym.scope}</td>
-                    </tr>`;
+                        tbody.innerHTML += `
+                            <tr>
+                                <td style="color:#9cdcfe;">${sym.id}</td>
+                                <td style="color:#4ec9b0;">${sym.type}</td>
+                                <td style="color:#ce9178;">${sym.value}</td>
+                                <td style="color:#c586c0;">${sym.scope}</td>
+                                <td style="color:#d4d4d4; font-size:10px;">${sym.mutability}</td>
+                            </tr>`;
                     });
                 } else {
-                    tbody.innerHTML = "<tr><td colspan='5' style='text-align:center;'>Tabla de símbolos vacía.</td></tr>";
+                    tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; color:#666;'>Tabla vacía.</td></tr>";
                 }
 
-                // 5. Renderizar Árbol de Sintaxis (AST)
+                // 3. Renderizar AST con Zoom e Interactividad
                 if (data.ast) {
-                    console.log("Vector DOT recibido:\n", data.ast); // Telemetría en F12
-                    const astContainer = document.getElementById('ast-container');
-                    astContainer.innerHTML = "<span style='color:#569cd6; padding:10px;'>Renderizando grafo topológico...</span>";
+                    astContainer.innerHTML = ""; // Limpiar mensaje previo
+                    const viz = new Viz();
+                    
+                    viz.renderSVGElement(data.ast)
+                        .then(function (element) {
+                            // Ajustar SVG al contenedor
+                            element.setAttribute("width", "100%");
+                            element.setAttribute("height", "100%");
+                            element.style.display = "block";
+                            astContainer.appendChild(element);
 
-                    try {
-                        let viz = new Viz();
-                        viz.renderSVGElement(data.ast)
-                            .then(function (element) {
-                                astContainer.innerHTML = "";
-                                // Ajuste dinámico del SVG al contenedor
-                                element.style.width = "100%";
-                                element.style.height = "100%";
-                                astContainer.appendChild(element);
-                            })
-                            .catch(error => {
-                                // Captura estricta de errores de sintaxis en el DOT
-                                viz = new Viz(); // Reseteo del motor
-                                console.error("Fallo de Graphviz:", error);
-                                astContainer.innerHTML = "<span style='color: red; padding:10px;'>Fallo interno del renderizador visual. Revisa la consola (F12).</span>";
+                            // Reiniciar Zoom & Pan si ya existía una instancia
+                            if (panZoomInstance) {
+                                panZoomInstance.destroy();
+                            }
+
+                            // Inicializar svg-pan-zoom
+                            panZoomInstance = svgPanZoom(element, {
+                                zoomEnabled: true,
+                                controlIconsEnabled: true,
+                                fit: true,
+                                center: true,
+                                minZoom: 0.1,
+                                maxZoom: 20,
+                                zoomScaleSensitivity: 0.3
                             });
-                    } catch (err) {
-                        astContainer.innerHTML = "<span style='color: red; padding:10px;'>Excepción de librería: " + err + "</span>";
-                    }
-                } else {
-                    document.getElementById('ast-container').innerHTML = "<span style='color: yellow; padding:10px;'>No se recibió estructura AST del servidor.</span>";
+                        })
+                        .catch(error => {
+                            console.error("Error Graphviz:", error);
+                            astContainer.innerHTML = "<span style='color:red; padding:10px;'>Error al renderizar AST. Revisa la consola.</span>";
+                        });
                 }
 
             } catch (error) {
-                consoleDiv.innerHTML = "<span style='color: red;'>Fallo de enlace: " + error + "</span>";
+                consoleDiv.innerHTML = "<span style='color: #f44336;'>Fallo de enlace con el servidor: " + error + "</span>";
+                console.error("Fetch Error:", error);
             }
         }
+
+        // Atajo de teclado: Ctrl + Enter para ejecutar
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                executeCode();
+            }
+        });
     </script>
 </body>
-
 </html>

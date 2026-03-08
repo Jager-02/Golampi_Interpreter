@@ -16,19 +16,13 @@ class AddressOf extends Expression
 
     public function interpret(Environment $environment)
     {
-        $targetEnv = $environment->getDefiningEnvironment($this->targetId);
-
-        if ($targetEnv === null) {
-            echo "Error Semántico: No se puede obtener la dirección de '{$this->targetId}' porque no está declarada en línea {$this->line}.\n";
-            return ['value' => null, 'type' => 'nil'];
-        }
-
-        // Estructura del Puntero Lógico
-        $pointerData = [
-            'id' => $this->targetId,
-            'env' => $targetEnv
+        // Empaquetamos el ID y el Entorno DENTRO del 'value' para evadir la miopía de parámetros
+        return [
+            'value' => [
+                'id' => $this->targetId,
+                'env' => $environment
+            ],
+            'type' => 'pointer'
         ];
-
-        return ['value' => $pointerData, 'type' => 'POINTER'];
     }
 }

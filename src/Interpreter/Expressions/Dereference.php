@@ -17,16 +17,21 @@ class Dereference extends Expression
     public function interpret(Environment $environment)
     {
         $ptrData = $this->ptrExpr->interpret($environment);
+        
+        if ($ptrData['type'] !== 'pointer' || !is_array($ptrData['value'])) {
+             return ['value' => null, 'type' => 'nil'];
+        }
 
-        if ($ptrData['type'] !== 'POINTER') {
-            echo "Error Semántico: Intento de desreferenciar un valor que no es puntero en línea {$this->line}.\n";
+        $targetId = $ptrData['value']['id'];
+        $targetEnv = $ptrData['value']['env'];
+        
+        $var = $targetEnv->getVariable($targetId);
+        
+        if ($var === null) {
+            echo "Error de Ejecución: Puntero nulo en línea {$this->line}.\n";
             return ['value' => null, 'type' => 'nil'];
         }
 
-        // Desempaquetar puntero lógico
-        $targetEnv = $ptrData['value']['env'];
-        $targetId = $ptrData['value']['id'];
-
-        return $targetEnv->getVariable($targetId);
+        return ['value' => $var['value'], 'type' => $var['type']];
     }
 }

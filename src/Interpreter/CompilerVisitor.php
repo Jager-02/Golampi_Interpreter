@@ -154,6 +154,8 @@ class CompilerVisitor extends \GolampiBaseVisitor
         if ($atomCtx->STRING_LITERAL() !== null) {
             $text = $atomCtx->getText();
             $cleanText = substr($text, 1, -1);
+            // --- PARCHE DE SECUENCIAS DE ESCAPE ---
+            $cleanText = stripcslashes($cleanText); 
             return new Literal($cleanText, 'string', $line, $col);
         }
         if ($atomCtx->BOOL_LITERAL() !== null) {
@@ -162,6 +164,15 @@ class CompilerVisitor extends \GolampiBaseVisitor
         }
         if ($atomCtx->ID() !== null) {
             return new AccessVar($atomCtx->getText(), $line, $col);
+        }
+
+        if ($atomCtx->RUNE_LITERAL() !== null) {
+        $val = str_replace("'", "", $atomCtx->getText());
+        return new \App\Interpreter\Expressions\Literal($val, 'rune', $line, $col);
+        }
+
+        if ($atomCtx->KW_NIL() !== null) {
+            return new \App\Interpreter\Expressions\Literal("nil", 'nil', $line, $col);
         }
 
         return null;
@@ -200,16 +211,18 @@ class CompilerVisitor extends \GolampiBaseVisitor
     // para evitar que crashee si usas un negativo.
     public function visitExprUnary($ctx)
     {
-        $op = $ctx->getChild(0)->getText(); // '-' o '!'
+        $operator = $ctx->getChild(0)->getText();
         $expr = $this->visit($ctx->expression());
-
         $line = $ctx->start->getLine();
         $col = $ctx->start->getCharPositionInLine();
 
-        // TODO: Implementar clase Unary real. 
-        // Por ahora devolvemos el valor tal cual para no romper, 
-        // o lanzamos un error controlado.
-        echo "Warning: Unarios ('$op') no implementados completamente.\n";
+        if ($operator === '-') {
+            return new \App\Interpreter\Expressions\Arithmetic($expr, $operator, null, $line, $col);
+        } elseif ($operator === '!') {
+            // Se envía a Lógica con el nodo derecho como Nulo para la inversión booleana
+            return new \App\Interpreter\Expressions\Logical($expr, $operator, null, $line, $col);
+        }
+        
         return $expr;
     }
 
@@ -268,32 +281,22 @@ class CompilerVisitor extends \GolampiBaseVisitor
         return new VarDeclaration($ids, $type, $exprs, $line, $col);
     }
 
-    // Este método recibe el contexto específico de una asignación
-    public function visitAssignment($ctx)
-    {
-        // 1. Obtener el nombre de la variable (ID)
-        $id = $ctx->ID()->getText();
-
-        // 2. Obtener la expresión (el valor a asignar)
-        // visit() procesará si es un número, una suma, otra variable, etc.
-        $expr = $this->visit($ctx->expression());
-
-        // 3. Obtener línea y columna para errores
-        $line = $ctx->start->getLine();
-        $col = $ctx->start->getCharPositionInLine();
-
-        // 4. Retornar el objeto Instrucción listo para ejecutarse
-        return new Assignment($id, $expr, $line, $col);
-    }
-
     // Método auxiliar para procesar bloques de código
-    public function visitBlock($ctx)
-    {
+    public function visitBlock($ctx) {
+        // Blindaje contra nodos huérfanos por errores sintácticos
+        if ($ctx === null) {
+            return [];
+        }
+
         $instructions = [];
-        foreach ($ctx->instruction() as $instCtx) {
-            $inst = $this->visit($instCtx);
-            if ($inst !== null) {
-                $instructions[] = $inst;
+        if ($ctx->instruction() !== null) {
+            foreach ($ctx->instruction() as $instCtx) {
+                $result = $this->visit($instCtx);
+                if (is_array($result)) {
+                    $instructions = array_merge($instructions, $result);
+                } elseif ($result !== null) {
+                    $instructions[] = $result;
+                }
             }
         }
         return $instructions;
@@ -326,27 +329,67 @@ class CompilerVisitor extends \GolampiBaseVisitor
         return new IfStmt($condition, $thenBlock, $elseBlock, $line, $col);
     }
 
-    public function visitForInst($ctx)
+    public function visitAssignment($ctx)
     {
-        // Desempaquetar el contexto (igual que hicimos con el IF)
-        $forCtx = $ctx->forStmt();
+        $id = $ctx->ID()->getText();
+        $expr = $this->visit($ctx->expression());
+        $operator = $ctx->getChild(1)->getText(); // Obtiene el operador exacto (=, +=, etc)
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new \App\Interpreter\Instructions\Assignment($id, $expr, $operator, $line, $col);
+    }
 
-        // Gramática: KW_FOR assignment expression SEMI assignment block
+    public function visitIncDecInst($ctx) 
+    {
+        $id = $ctx->ID()->getText();
+        $op = $ctx->getChild(1)->getText();
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        
+        $literalOne = new \App\Interpreter\Expressions\Literal(1, 'int', $line, $col);
+        $assignOp = ($op === '++') ? '+=' : '-=';
+        return new \App\Interpreter\Instructions\Assignment($id, $literalOne, $assignOp, $line, $col);
+    }
 
-        // 1. Inicialización (assignment es el hijo 0 después del KW_FOR?)
-        // Revisemos índices: KW_FOR(0) assignment(1) expression(2) SEMI(3) assignment(4) block(5)
-        // Mejor usamos los métodos con nombre:
+    // --- VARIANTES DEL FOR ---
+    public function visitForInfinite($ctx) {
+        $block = $this->visitBlock($ctx->block());
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        $condExpr = new \App\Interpreter\Expressions\Literal(true, 'bool', $line, $col);
+        return new \App\Interpreter\Instructions\ForStmt(null, $condExpr, null, $block, $line, $col);
+    }
 
-        $init = $this->visitAssignment($forCtx->assignment(0)); // Primera asignación
-        $condition = $this->visit($forCtx->expression());
-        $update = $this->visitAssignment($forCtx->assignment(1)); // Segunda asignación
+    public function visitForWhile($ctx) {
+        $condition = $this->visit($ctx->expression());
+        $block = $this->visitBlock($ctx->block());
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new \App\Interpreter\Instructions\ForStmt(null, $condition, null, $block, $line, $col);
+    }
 
-        $block = $this->visitBlock($forCtx->block());
+    public function visitForClassic($ctx) {
+        $init = $this->visit($ctx->forInit());
+        $condition = $this->visit($ctx->expression());
+        $update = $this->visit($ctx->forUpdate());
+        $block = $this->visitBlock($ctx->block());
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new \App\Interpreter\Instructions\ForStmt($init, $condition, $update, $block, $line, $col);
+    }
 
-        $line = $forCtx->start->getLine();
-        $col = $forCtx->start->getCharPositionInLine();
+    public function visitForInit($ctx) { return $this->visit($ctx->getChild(0)); }
 
-        return new ForStmt($init, $condition, $update, $block, $line, $col);
+    public function visitForUpdate($ctx) {
+        if ($ctx->assignment() !== null) return $this->visit($ctx->assignment());
+        
+        $id = $ctx->ID()->getText();
+        $op = $ctx->getChild(1)->getText();
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        $literalOne = new \App\Interpreter\Expressions\Literal(1, 'int', $line, $col);
+        $assignOp = ($op === '++') ? '+=' : '-=';
+        return new \App\Interpreter\Instructions\Assignment($id, $literalOne, $assignOp, $line, $col);
     }
 
     // Método para interceptar la instrucción de Asignación (Wrapper)
@@ -479,15 +522,65 @@ class CompilerVisitor extends \GolampiBaseVisitor
 
     public function visitArrayLiteralExpr($ctx)
     {
-        $exprs = [];
+        $elements = [];
+        if ($ctx->expressionList() !== null) {
+            $exprCtxs = $ctx->expressionList()->expression();
+            foreach ($exprCtxs as $exprCtx) {
+                $elements[] = $this->visit($exprCtx);
+            }
+        }
+
+        // Extracción estática del texto, NO evaluación dinámica
+        $size = "";
+        if ($ctx->expression() !== null) {
+            $size = $ctx->expression()->getText();
+        }
+        $baseType = $ctx->type()->getText();
+        
+        $typeSignature = $size !== "" ? "[{$size}]{$baseType}" : "[]{$baseType}";
+
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+
+        return new \App\Interpreter\Expressions\ArrayLiteral($elements, $typeSignature, $line, $col);
+    }
+  
+    public function visitDereferenceExpr($ctx)
+    {
+        $ptrExpr = $this->visit($ctx->expression());
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new \App\Interpreter\Expressions\Dereference($ptrExpr, $line, $col);
+    }
+
+    public function visitAddressOfExpr($ctx)
+    {
+        $targetId = $ctx->expression()->getText();
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new \App\Interpreter\Expressions\AddressOf($targetId, $line, $col);
+    }
+
+    public function visitImplicitArrayLiteralExpr($ctx)
+    {
+        $elements = [];
         if ($ctx->expressionList() !== null) {
             foreach ($ctx->expressionList()->expression() as $exprCtx) {
-                $exprs[] = $this->visit($exprCtx);
+                $elements[] = $this->visit($exprCtx);
             }
         }
         $line = $ctx->start->getLine();
         $col = $ctx->start->getCharPositionInLine();
-        return new ArrayLiteral($exprs, $line, $col);
+        return new \App\Interpreter\Expressions\ArrayLiteral($elements, 'array', $line, $col);
+    }
+    
+    public function visitAssignPointerInst($ctx)
+    {
+        $ptrExpr = $this->visit($ctx->expression(0));
+        $valExpr = $this->visit($ctx->expression(1));
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new \App\Interpreter\Instructions\AssignPointer($ptrExpr, $valExpr, $line, $col);
     }
 
     public function visitAccessArrayExpr($ctx)
@@ -504,20 +597,24 @@ class CompilerVisitor extends \GolampiBaseVisitor
     public function visitAssignArrayInst($ctx)
     {
         $id = $ctx->ID()->getText();
-
-        $indexExprs = [];
-        // Usamos la etiqueta 'indexes' que definimos en la gramática
-        foreach ($ctx->indexes() as $idxCtx) {
-            $indexExprs[] = $this->visit($idxCtx);
+        
+        // El runtime de PHP agrupa todo bajo expression()
+        $expressions = $ctx->expression();
+        
+        // La última expresión del arreglo sintáctico siempre es el valor a asignar
+        $valCtx = array_pop($expressions);
+        $val = $this->visit($valCtx);
+        
+        // Las expresiones restantes son los índices (soporta N dimensiones)
+        $indexes = [];
+        foreach ($expressions as $exprCtx) {
+            $indexes[] = $this->visit($exprCtx);
         }
-
-        // Usamos la etiqueta 'val'
-        $valueExpr = $this->visit($ctx->val());
-
+        
         $line = $ctx->start->getLine();
         $col = $ctx->start->getCharPositionInLine();
-
-        return new AssignArray($id, $indexExprs, $valueExpr, $line, $col);
+        
+        return new \App\Interpreter\Instructions\AssignArray($id, $indexes, $val, $line, $col);
     }
 
     public function visitStructDeclInst($ctx)
@@ -599,7 +696,13 @@ class CompilerVisitor extends \GolampiBaseVisitor
         return new ConstDecl($id, $type, $expression, $line, $col);
     }
 
-    public function visitShortDeclInst($ctx)
+    public function visitShortDeclInst($ctx) 
+    {
+        // Delega el contexto a la regla desacoplada
+        return $this->visit($ctx->shortDecl());
+    }
+
+    public function visitShortDecl($ctx)
     {
         $ids = [];
         // Extraer la lista de IDs de la regla idList
@@ -617,6 +720,7 @@ class CompilerVisitor extends \GolampiBaseVisitor
 
         return new ShortDecl($ids, $expressions, $line, $col);
     }
+
 
     public function visitBuiltinNowExpr($ctx)
     {
@@ -644,32 +748,65 @@ class CompilerVisitor extends \GolampiBaseVisitor
         return new BuiltinSubstr($strExpr, $startExpr, $lengthExpr, $line, $col);
     }
 
-    public function visitAddressOfExpr($ctx)
+    public function visitSwitchInst($ctx)
     {
-        // Asumimos que el hijo derecho de & es un ID directo para mantener el rigor del alcance
-        $targetId = $ctx->expression()->getText();
+        return $this->visit($ctx->switchStmt());
+    }
+
+    public function visitSwitchStmt($ctx)
+    {
+        $matchExpr = $this->visit($ctx->expression());
+        
+        $cases = [];
+        if ($ctx->caseBlock() !== null) {
+            foreach ($ctx->caseBlock() as $caseCtx) {
+                $cases[] = $this->visit($caseCtx);
+            }
+        }
+
+        $defaultBlock = null;
+        if ($ctx->defaultBlock() !== null) {
+            $defaultBlock = $this->visit($ctx->defaultBlock());
+        }
 
         $line = $ctx->start->getLine();
         $col = $ctx->start->getCharPositionInLine();
-        return new AddressOf($targetId, $line, $col);
+
+        return new \App\Interpreter\Instructions\SwitchStmt($matchExpr, $cases, $defaultBlock, $line, $col);
     }
 
-    public function visitDereferenceExpr($ctx)
+    public function visitCaseBlock($ctx)
     {
-        $ptrExpr = $this->visit($ctx->expression());
-
-        $line = $ctx->start->getLine();
-        $col = $ctx->start->getCharPositionInLine();
-        return new Dereference($ptrExpr, $line, $col);
+        $expr = $this->visit($ctx->expression());
+        $instructions = [];
+        if ($ctx->instruction() !== null) {
+            foreach ($ctx->instruction() as $instCtx) {
+                $result = $this->visit($instCtx);
+                if (is_array($result)) {
+                    $instructions = array_merge($instructions, $result);
+                } elseif ($result !== null) {
+                    $instructions[] = $result;
+                }
+            }
+        }
+        return ['expr' => $expr, 'instructions' => $instructions];
     }
 
-    public function visitAssignPointerInst($ctx)
+    public function visitDefaultBlock($ctx)
     {
-        $ptrExpr = $this->visit($ctx->expression(0));
-        $valueExpr = $this->visit($ctx->expression(1));
-
-        $line = $ctx->start->getLine();
-        $col = $ctx->start->getCharPositionInLine();
-        return new AssignPointer($ptrExpr, $valueExpr, $line, $col);
+        $instructions = [];
+        if ($ctx->instruction() !== null) {
+            foreach ($ctx->instruction() as $instCtx) {
+                $result = $this->visit($instCtx);
+                if (is_array($result)) {
+                    $instructions = array_merge($instructions, $result);
+                } elseif ($result !== null) {
+                    $instructions[] = $result;
+                }
+            }
+        }
+        return $instructions;
     }
+
+    
 }

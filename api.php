@@ -94,9 +94,6 @@ try {
     $lexer = new GolampiLexer($input_stream);
     $tokens = new CommonTokenStream($lexer);
 
-    // Inyección de un Error Listener personalizado (Recomendado para producción)
-    // $lexer->removeErrorListeners(); ...
-
     $parser = new GolampiParser($tokens);
     $tree = $parser->start();
 
@@ -119,38 +116,79 @@ try {
 
     // === PASADA 2: VARIABLES GLOBALES ===
     foreach ($instructions as $inst) {
-        if (
-            $inst instanceof \App\Interpreter\Instructions\VarDeclaration ||
-            $inst instanceof \App\Interpreter\Instructions\ConstDecl ||
-            $inst instanceof \App\Interpreter\Instructions\ShortDecl
-        ) {
+        if (!$inst instanceof \App\Interpreter\Instructions\FunctionStmt) {
             $inst->execute($env);
         }
     }
 
-    // === PASADA 3: MAIN ===
+    // === PASADA 3: PUNTO DE ENTRADA MAIN ===
     $mainFunc = $env->getVariable('main');
+    $mainEnv = null; 
+
     if ($mainFunc !== null && $mainFunc['type'] === 'FUNCTION') {
         $callMain = new \App\Interpreter\Expressions\Call('main', [], 0, 0);
         $callMain->interpret($env);
-    } else {
-        echo "Error de Ejecución: No se encontró el punto de entrada 'func main()'.\n";
+        
+        // Extraemos el marco de pila atrapado en la expresión Call
+        $mainEnv = $callMain->lastFrame; 
     }
 
-} catch (Exception $e) {
-    echo "Fallo de Sistema: " . $e->getMessage();
+    $consoleOutput = ob_get_clean();
+
+    // --- RECOLECCIÓN MULTI-ENTORNO (Global + Local de Main) ---
+    $safeSymbols = [];
+
+    // Lógica DTO unificada para sanitizar símbolos
+    $collectSymbols = function($targetEnv, $scopeName) use (&$safeSymbols) {
+        if (!$targetEnv) return;
+        $symbols = $targetEnv->getSymbolTable();
+        
+        foreach ($symbols as $id => $data) {
+            // Filtrar ruido: No mostrar funciones ni la función len nativa
+            //if (isset($data['type']) && ($data['type'] === 'FUNCTION' || $id === 'main' || $id === 'len')) continue;
+
+            $displayValue = $data['value'] ?? 'nil';
+            $type = $data['type'] ?? 'unknown';
+
+            if (is_array($displayValue)) {
+                if ($type === 'pointer' && isset($displayValue['id'])) {
+                    $displayValue = "&" . $displayValue['id'];
+                } else {
+                    $displayValue = json_encode($displayValue);
+                }
+            } elseif (is_bool($displayValue)) {
+                $displayValue = $displayValue ? 'true' : 'false';
+            }
+
+            $safeSymbols[] = [
+                'id' => (string)$id,
+                'type' => (string)$type,
+                'value' => (string)$displayValue,
+                'mutability' => (isset($data['is_const']) && $data['is_const']) ? 'Constante' : 'Variable',
+                'scope' => $scopeName
+            ];
+        }
+    };
+
+    // Procesar ambos niveles de memoria
+    $collectSymbols($env, 'Global');
+    if ($mainEnv) {
+        $collectSymbols($mainEnv, 'Local (main)');
+    }
+
+    // Retornar estructura JSON inmutable y segura
+    echo json_encode([
+        "status" => "success",
+        "output" => $consoleOutput,
+        "symbols" => $safeSymbols,
+        "ast" => $dotString ?? ""
+    ]);
+
+} catch (\Throwable $e) {
+    // Captura de pánicos del motor y limpieza del buffer
+    $consoleOutput = ob_get_clean();
+    echo json_encode([
+        "status" => "error", 
+        "output" => $consoleOutput . "\n[Pánico del Motor]: " . $e->getMessage() . " en la línea " . $e->getLine()
+    ]);
 }
-
-// Capturar el flujo y limpiar el búfer
-$consoleOutput = ob_get_clean();
-
-// Extraer el mapa de memoria global
-$symbolTable = isset($env) ? $env->getSymbolTable() : [];
-
-// Retornar estructura JSON inmutable con la tabla de símbolos acoplada
-echo json_encode([
-    "status" => "success",
-    "output" => $consoleOutput,
-    "symbols" => $symbolTable,
-    "ast" => $dotString ?? "" // Enviamos el string DOT
-]);

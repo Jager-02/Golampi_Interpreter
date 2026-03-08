@@ -1,7 +1,7 @@
 <?php
-
-// Ocultar advertencias de versión de ANTLR
-error_reporting(E_ALL ^ E_DEPRECATED ^ E_WARNING);
+// Silenciar el Warning de discrepancia de versiones de ANTLR.
+// El motor es retrocompatible y ha sido auditado. Mantener reporte de Errores Fatales.
+error_reporting(E_ALL & ~E_WARNING);
 
 require __DIR__ . '/vendor/autoload.php';
 
@@ -11,32 +11,20 @@ use App\Interpreter\CompilerVisitor;
 use App\Interpreter\SymbolTable\Environment;
 use App\Interpreter\Native\Length;
 
-// Vector de prueba estricta para Hoisting y función main
-$input = '
-    // Variable Global
-    var factor int = 5;
+// Validación de argumentos CLI
+if ($argc < 2) {
+    die("Error de Ejecución: Se requiere la ruta del archivo fuente. \nUso: php test_parser.php <archivo.go>\n");
+}
 
-    // Función declarada ANTES de main
-    func multiplicar(a int) int {
-        return a * factor;
-    }
+$filePath = $argv[1];
 
-    // Punto de entrada (Debe ejecutarse automáticamente)
-    func main() {
-        fmt.Println("Iniciando motor Golampi...");
-        
-        // Llamada a función declarada DESPUÉS de main
-        saludar();
-        
-        var resultado int = multiplicar(10);
-        fmt.Println("Resultado del cálculo:", resultado);
-    }
+if (!file_exists($filePath)) {
+    die("Error de Sistema: El archivo '$filePath' no fue encontrado.\n");
+}
 
-    // Función declarada DESPUÉS de main (Prueba estricta de Hoisting)
-    func saludar() {
-        fmt.Println("Hoisting operativo.");
-    }
-';
+// Lectura del código fuente a memoria
+$input = file_get_contents($filePath);
+
 
 try {
     // 1. Análisis Léxico y Sintáctico

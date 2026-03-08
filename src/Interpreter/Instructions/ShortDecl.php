@@ -18,38 +18,41 @@ class ShortDecl extends Instruction
 
     public function execute(Environment $environment)
     {
+        // 1. EVALUACIÓN ÚNICA: Interpretamos todas las expresiones antes de decidir el flujo
+        $evaluations = [];
+        foreach ($this->expressions as $expr) {
+            $evaluations[] = $expr->interpret($environment);
+        }
+
         // Escenario 1: Desempaquetado de Tupla (N variables := 1 Expresión Múltiple)
-        if (count($this->expressions) === 1) {
-            $result = $this->expressions[0]->interpret($environment);
+        if (count($evaluations) === 1 && $evaluations[0]['type'] === 'TUPLE') {
+            $tupleValues = $evaluations[0]['value']; // Array de resoluciones ['value' => x, 'type' => y]
 
-            if ($result['type'] === 'TUPLE') {
-                $tupleValues = $result['value']; // Array de resoluciones ['value' => x, 'type' => y]
-
-                // Validación estricta de Aridad
-                if (count($this->ids) !== count($tupleValues)) {
-                    echo "Error Semántico: Desajuste en el desempaquetado. Se esperaban " . count($this->ids) . " variables, pero la tupla contiene " . count($tupleValues) . " en la línea {$this->line}.\n";
-                    return;
-                }
-
-                // Distribución secuencial en memoria
-                for ($i = 0; $i < count($this->ids); $i++) {
-                    $id = $this->ids[$i];
-                    $valData = $tupleValues[$i];
-                    $environment->saveVariable($id, $valData['value'], $valData['type']);
-                }
+            // Validación estricta de Aridad
+            if (count($this->ids) !== count($tupleValues)) {
+                echo "Error Semántico: Desajuste en el desempaquetado. Se esperaban " . count($this->ids) . " variables, pero la tupla contiene " . count($tupleValues) . " en la línea {$this->line}.\n";
                 return;
             }
+
+            // Distribución secuencial en memoria
+            for ($i = 0; $i < count($this->ids); $i++) {
+                $id = $this->ids[$i];
+                $valData = $tupleValues[$i];
+                $environment->saveVariable($id, $valData['value'], $valData['type']);
+            }
+            return;
         }
 
         // Escenario 2: Asignación Biyectiva Estándar (N variables := N Expresiones)
-        if (count($this->ids) !== count($this->expressions)) {
+        if (count($this->ids) !== count($evaluations)) {
             echo "Error Semántico: Desajuste en la cantidad de variables y valores en declaración corta, línea {$this->line}.\n";
             return;
         }
 
         for ($i = 0; $i < count($this->ids); $i++) {
             $id = $this->ids[$i];
-            $result = $this->expressions[$i]->interpret($environment);
+            // Utilizamos el valor previamente evaluado
+            $result = $evaluations[$i]; 
             $environment->saveVariable($id, $result['value'], $result['type']);
         }
     }

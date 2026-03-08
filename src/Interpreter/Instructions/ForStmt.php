@@ -9,12 +9,12 @@ use App\Interpreter\Exceptions\ContinueException;
 
 class ForStmt extends Instruction
 {
-    private Instruction $init;      // Inicialización (i = 0)
-    private Expression $condition;  // Condición (i < 10)
-    private Instruction $update;    // Actualización (i = i + 1)
-    private array $block;           // Lista de instrucciones
+    private ?Instruction $init;
+    private Expression $condition;
+    private ?Instruction $update;
+    private array $block;
 
-    public function __construct(Instruction $init, Expression $condition, Instruction $update, array $block, int $line, int $column)
+    public function __construct(?Instruction $init, Expression $condition, ?Instruction $update, array $block, int $line, int $column)
     {
         parent::__construct($line, $column);
         $this->init = $init;
@@ -25,35 +25,32 @@ class ForStmt extends Instruction
 
     public function execute(Environment $environment)
     {
-        $this->init->execute($environment);
+        $localEnv = new Environment($environment);
+
+        if ($this->init !== null) {
+            $this->init->execute($localEnv);
+        }
 
         while (true) {
-            $condResult = $this->condition->interpret($environment);
-
-            if ($condResult['type'] !== 'bool') {
-                echo "Error Semántico: Condición no booleana.\n";
+            $condResult = $this->condition->interpret($localEnv);
+            if ($condResult['type'] !== 'bool' || $condResult['value'] !== true) {
                 break;
             }
 
-            if ($condResult['value'] === false)
-                break;
-
-            // --- INICIO DEL CAMBIO ---
+            $loopEnv = new Environment($localEnv);
             try {
-                // Ejecutamos las instrucciones del cuerpo
                 foreach ($this->block as $inst) {
-                    $inst->execute($environment);
+                    $inst->execute($loopEnv);
                 }
             } catch (BreakException $e) {
-                // Si alguien gritó "break", rompemos el while de PHP
                 break;
             } catch (ContinueException $e) {
-                // Si alguien gritó "continue", no hacemos nada y dejamos 
-                // que el código fluya hacia el update ($this->update->execute)
+                // Intercepta continue, permitiendo la evaluación del update
             }
-            // --- FIN DEL CAMBIO ---
 
-            $this->update->execute($environment);
+            if ($this->update !== null) {
+                $this->update->execute($localEnv);
+            }
         }
     }
 }

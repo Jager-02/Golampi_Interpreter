@@ -19,23 +19,25 @@ class PrintStmt extends Instruction
 
     public function execute(Environment $environment)
     {
-        $output = "";
-
         foreach ($this->expressions as $expr) {
-            // 1. Interpretar la expresión (obtener valor)
-            $result = $expr->interpret($environment);
+            $data = $expr->interpret($environment);
+            $val = $data['value'];
 
-            // 2. Concatenar (Golampi separa por espacios si son varios argumentos)
-            // Nota: Aquí asumimos que $result devuelve ['value' => ..., 'type' => ...]
-            $output .= $result['value'] . " ";
+            // --- INTERCEPCIÓN DE TIPOS NATIVOS ---
+            if (is_bool($val)) {
+                echo $val ? "true" : "false";
+            } elseif (is_array($val)) {
+                // Manejo de arreglos si permites imprimirlos directamente
+                echo json_encode($val);
+            } elseif ($val === null || $data['type'] === 'nil') {
+                echo "nil";
+            } else {
+                echo $val;
+            }
+            
+            echo " "; // Espacio entre variables si aplica
         }
-
-        // 3. Imprimir en la salida estándar (consola de PHP)
-        // trim para quitar el último espacio extra
-        echo trim($output);
-
-        if ($this->isLn) {
-            echo "\n";
-        }
+        // Si es Println, agregas el salto de línea al final
+        echo "\n"; 
     }
 }

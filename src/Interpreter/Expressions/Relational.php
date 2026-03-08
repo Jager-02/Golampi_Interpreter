@@ -24,35 +24,32 @@ class Relational extends Expression
         $leftResult = $this->left->interpret($environment);
         $rightResult = $this->right->interpret($environment);
 
+        // --- AUTO-DESREFERENCIACIÓN PARA OPERACIONES RELACIONALES ---
+        foreach (['leftResult', 'rightResult'] as $target) {
+            if ($$target['type'] === 'pointer' && is_array($$target['value'])) {
+                $ptr = $$target['value'];
+                $realVar = $ptr['env']->getVariable($ptr['id']);
+                if ($realVar !== null) {
+                    $$target = ['value' => $realVar['value'], 'type' => $realVar['type']];
+                }
+            }
+        }
+
         $izq = $leftResult['value'];
         $der = $rightResult['value'];
-
         $result = false;
 
         switch ($this->operator) {
-            case '==':
-                $result = $izq == $der;
-                break;
-            case '!=':
-                $result = $izq != $der;
-                break;
-            case '>':
-                $result = $izq > $der;
-                break;
-            case '<':
-                $result = $izq < $der;
-                break;
-            case '>=':
-                $result = $izq >= $der;
-                break;
-            case '<=':
-                $result = $izq <= $der;
-                break;
+            case '==': $result = $izq == $der; break;
+            case '!=': $result = $izq != $der; break;
+            case '>':  $result = $izq > $der;  break;
+            case '<':  $result = $izq < $der;  break;
+            case '>=': $result = $izq >= $der; break;
+            case '<=': $result = $izq <= $der; break;
             default:
                 echo "Error: Operador relacional desconocido '$this->operator'\n";
         }
 
-        // Siempre retornamos tipo 'bool'
         return ['value' => $result, 'type' => 'bool'];
     }
 }

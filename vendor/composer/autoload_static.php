@@ -7,6 +7,10 @@ namespace Composer\Autoload;
 class ComposerStaticInit4e46fbc96637a9edce237fddfa035252
 {
     public static $prefixLengthsPsr4 = array (
+        'P' =>
+        array (
+            'Psr\\Log\\' => 8,
+        ),
         'A' =>
         array (
             'App\\' => 4,
@@ -15,6 +19,10 @@ class ComposerStaticInit4e46fbc96637a9edce237fddfa035252
     );
 
     public static $prefixDirsPsr4 = array (
+        'Psr\\Log\\' =>
+        array (
+            0 => __DIR__ . '/..' . '/psr/log/src',
+        ),
         'App\\' =>
         array (
             0 => __DIR__ . '/../..' . '/src',
@@ -46,25 +54,32 @@ class ComposerStaticInit4e46fbc96637a9edce237fddfa035252
         'Context\\CallExprContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\CallInstContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\CallStmtContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
+        'Context\\CaseBlockContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ConstDeclInstContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
+        'Context\\DefaultBlockContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\DereferenceExprContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ExprArithmeticContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ExprAtomContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ExprLogicalContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
-        'Context\\ExprNotContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ExprParenContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ExprRelationalContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ExprUnaryContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
-        'Context\\ExprUnaryMinusContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ExpressionContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ExpressionListContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
+        'Context\\ForClassicContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
+        'Context\\ForInfiniteContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
+        'Context\\ForInitContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ForInstContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ForStmtContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
+        'Context\\ForUpdateContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
+        'Context\\ForWhileContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\FuncDeclInstContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\FuncDeclarationContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\IdListContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\IfInstContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\IfStmtContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
+        'Context\\ImplicitArrayLiteralExprContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
+        'Context\\IncDecInstContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\InstantiateStructExprContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\InstructionContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ParamContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
@@ -73,10 +88,13 @@ class ComposerStaticInit4e46fbc96637a9edce237fddfa035252
         'Context\\PrintStmtContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ReturnInstContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ReturnStmtContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
+        'Context\\ShortDeclContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\ShortDeclInstContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\StartContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\StructDeclInstContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\StructFieldContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
+        'Context\\SwitchInstContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
+        'Context\\SwitchStmtContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\TransferInstContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\TransferStmtContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',
         'Context\\TypeContext' => __DIR__ . '/../..' . '/src/Grammar/GolampiParser.php',

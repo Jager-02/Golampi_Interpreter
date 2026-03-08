@@ -6,23 +6,29 @@ use App\Interpreter\SymbolTable\Environment;
 
 class ArrayLiteral extends Expression
 {
-    private array $expressions;
+    private array $elements;
+    private string $type;
 
-    public function __construct(array $expressions, int $line, int $column)
+    public function __construct(array $elements, string $type, int $line, int $column)
     {
         parent::__construct($line, $column);
-        $this->expressions = $expressions;
+        $this->elements = $elements;
+        $this->type = $type;
     }
 
     public function interpret(Environment $environment)
     {
-        $elements = [];
-        foreach ($this->expressions as $expr) {
-            // Evaluamos cada expresión y la guardamos en el arreglo de memoria
-            $elements[] = $expr->interpret($environment);
+        $arrValues = [];
+        
+        if (!empty($this->elements)) {
+            foreach ($this->elements as $expr) {
+                if ($expr === null) continue; // Blindaje contra fallos de AST
+                
+                $result = $expr->interpret($environment);
+                $arrValues[] = $result['value'];
+            }
         }
 
-        // Retornamos el bloque de memoria completo con tipo 'array'
-        return ['value' => $elements, 'type' => 'array'];
+        return ['value' => $arrValues, 'type' => $this->type];
     }
 }

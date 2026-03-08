@@ -1,7 +1,7 @@
 {
     "name": "usuario/golampi-interpreter",
     "require": {
-        "antlr/antlr4-php-runtime": "^0.6.0"
+        "antlr/antlr4-php-runtime": "dev-master"
     },
     "autoload": {
         "psr-4": {

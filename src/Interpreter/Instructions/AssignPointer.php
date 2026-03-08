@@ -8,31 +8,28 @@ use App\Interpreter\Abstract\Expression;
 class AssignPointer extends Instruction
 {
     private Expression $ptrExpr;
-    private Expression $valueExpr;
+    private Expression $valExpr;
 
-    public function __construct(Expression $ptrExpr, Expression $valueExpr, int $line, int $column)
+    public function __construct(Expression $ptrExpr, Expression $valExpr, int $line, int $column)
     {
         parent::__construct($line, $column);
         $this->ptrExpr = $ptrExpr;
-        $this->valueExpr = $valueExpr;
+        $this->valExpr = $valExpr;
     }
 
     public function execute(Environment $environment)
     {
-        // 1. Resolver a dónde apunta
         $ptrData = $this->ptrExpr->interpret($environment);
-        if ($ptrData['type'] !== 'POINTER') {
-            echo "Error Semántico: No se puede asignar a un valor que no es un puntero en línea {$this->line}.\n";
+        if ($ptrData['type'] !== 'pointer' || !is_array($ptrData['value'])) {
+            echo "Error Semántico: Asignación a un tipo no puntero en línea {$this->line}.\n";
             return;
         }
 
-        // 2. Resolver el nuevo valor
-        $newValue = $this->valueExpr->interpret($environment);
-
-        // 3. Mutar la memoria apuntada
-        $targetEnv = $ptrData['value']['env'];
+        $valData = $this->valExpr->interpret($environment);
+        
         $targetId = $ptrData['value']['id'];
+        $targetEnv = $ptrData['value']['env'];
 
-        $targetEnv->assignVariable($targetId, $newValue['value']);
+        $targetEnv->assignVariable($targetId, $valData['value']);
     }
 }
