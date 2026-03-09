@@ -6,7 +6,6 @@ class Environment
     private array $vars = [];    // Variables locales
     public ?Environment $previous; // Entorno padre (puede ser null si es el Global)
 
-    // Modificamos el constructor para aceptar un padre opcional
     public function __construct(?Environment $previous = null)
     {
         $this->previous = $previous;
@@ -15,7 +14,7 @@ class Environment
     public function saveVariable(string $id, $value, string $type)
     {
         if (isset($this->vars[$id])) {
-            echo "Error Semántico: La variable '$id' ya existe en este ámbito.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("La variable '$id' ya existe en este ámbito", 0, 0);
             return;
         }
         $this->vars[$id] = ['value' => $value, 'type' => $type];
@@ -24,7 +23,7 @@ class Environment
     public function saveConstant(string $id, $value, string $type)
     {
         if (isset($this->vars[$id])) {
-            echo "Error Semántico: La constante '$id' ya existe en este ámbito.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("La constante '$id' ya existe en este ámbito", 0, 0);
             return;
         }
         $this->vars[$id] = [
@@ -47,7 +46,7 @@ class Environment
         }
 
         // 3. No existe en ningún lado
-        echo "Error Semántico: La variable '$id' no existe.\n";
+        \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("La variable '$id' no existe", 0, 0);
         return ['value' => null, 'type' => 'nil'];
     }
 
@@ -65,7 +64,7 @@ class Environment
             return;
         }
 
-        echo "Error Semántico: La variable '$id' no ha sido declarada.\n";
+        \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("La variable '$id' no ha sido declarada", 0, 0);
     }
 
     // Método extra para obtener el entorno Global (útil para funciones)

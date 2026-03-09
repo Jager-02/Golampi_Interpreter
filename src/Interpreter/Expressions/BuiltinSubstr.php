@@ -26,7 +26,7 @@ class BuiltinSubstr extends Expression
 
         // Type Checking Estricto
         if ($strData['type'] !== 'string' || $startData['type'] !== 'int' || $lengthData['type'] !== 'int') {
-            echo "Error Semántico: Argumentos inválidos para substr() en línea {$this->line}. Se espera (string, int, int).\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("Argumentos inválidos para substr()", $this->line, $this->column ?? 0);
             return ['value' => "", 'type' => 'string'];
         }
 

@@ -13,7 +13,8 @@ class BuiltinNow extends Expression
 
     public function interpret(Environment $environment)
     {
-        // Retorna la fecha y hora actual estándar
-        return ['value' => date('Y-m-d H:i:s'), 'type' => 'string'];
+        $dt = new \DateTime("now", new \DateTimeZone('America/Guatemala'));
+        $fecha = $dt->format('Y-m-d H:i:s');
+        return ['value' => $fecha, 'type' => 'string'];
     }
 }

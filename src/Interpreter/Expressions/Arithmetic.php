@@ -62,8 +62,16 @@ class Arithmetic extends Expression
         case '-': return ['value' => $leftValue - $rightValue, 'type' => 'int'];
         case '*': return ['value' => $leftValue * $rightValue, 'type' => 'int'];
         case '/': 
-            if ($rightValue == 0) return ['value' => 0, 'type' => 'int'];
-            return ['value' => $leftValue / $rightValue, 'type' => 'int'];
+            if ($rightValue == 0) {
+                echo "Error de Ejecución: División por cero en línea {$this->line}.\n";
+                return ['value' => 0, 'type' => 'int'];
+            }
+            // Si ambos operandos son enteros (int32 o rune), forzamos división entera
+            if (is_int($leftValue) && is_int($rightValue)) {
+                return ['value' => intdiv($leftValue, $rightValue), 'type' => 'int'];
+            }
+            // De lo contrario, división normal (float)
+            return ['value' => $leftValue / $rightValue, 'type' => 'float'];
         case '%': return ['value' => $leftValue % $rightValue, 'type' => 'int'];
     }
     return ['value' => 0, 'type' => 'int'];

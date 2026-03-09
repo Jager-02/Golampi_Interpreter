@@ -30,7 +30,7 @@ class ShortDecl extends Instruction
 
             // Validación estricta de Aridad
             if (count($this->ids) !== count($tupleValues)) {
-                echo "Error Semántico: Desajuste en el desempaquetado. Se esperaban " . count($this->ids) . " variables, pero la tupla contiene " . count($tupleValues) . " en la línea {$this->line}.\n";
+                \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("Desajuste en el desempaquetado. Se esperaban " . count($this->ids) . " variables, pero la tupla contiene " . count($tupleValues) . ".", $this->line, $this->column ?? 0);
                 return;
             }
 
@@ -45,7 +45,7 @@ class ShortDecl extends Instruction
 
         // Escenario 2: Asignación Biyectiva Estándar (N variables := N Expresiones)
         if (count($this->ids) !== count($evaluations)) {
-            echo "Error Semántico: Desajuste en la cantidad de variables y valores en declaración corta, línea {$this->line}.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("Desajuste en la cantidad de variables y valores en declaración corta", $this->line, $this->column ?? 0);
             return;
         }
 

@@ -33,7 +33,7 @@ class Assignment extends Instruction
         }
 
         if ($var !== null && isset($var['is_const']) && $var['is_const'] === true) {
-            echo "Error Semántico: Intento de reasignación a la constante '{$this->id}' en la línea {$this->line}.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("Intento de reasignación a la constante", $this->line, $this->column ?? 0);
             return;
         }
 
@@ -49,7 +49,7 @@ class Assignment extends Instruction
             case '*=': $finalVal = $currentVal * $newVal; break;
             case '/=': 
                 if ($newVal == 0) {
-                    echo "Error Semántico: División por cero en línea {$this->line}.\n";
+                    \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("División por cero", $this->line, $this->column ?? 0);
                     return;
                 }
                 $finalVal = $currentVal / $newVal; break;

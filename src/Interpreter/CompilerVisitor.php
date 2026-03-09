@@ -167,8 +167,10 @@ class CompilerVisitor extends \GolampiBaseVisitor
         }
 
         if ($atomCtx->RUNE_LITERAL() !== null) {
-        $val = str_replace("'", "", $atomCtx->getText());
-        return new \App\Interpreter\Expressions\Literal($val, 'rune', $line, $col);
+            $text = $atomCtx->getText();
+            $char = substr($text, 1, -1);
+            $asciiValue = ord($char);
+            return new Literal($asciiValue, 'rune', $line, $col);
         }
 
         if ($atomCtx->KW_NIL() !== null) {

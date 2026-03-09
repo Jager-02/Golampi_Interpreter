@@ -21,7 +21,7 @@ class InstantiateStruct extends Expression
         // 1. Recuperar el molde desde la tabla de símbolos
         $templateData = $environment->getVariable($this->structId);
         if ($templateData === null || $templateData['type'] !== 'STRUCT_DEF') {
-            echo "Error Semántico: El tipo estructurado '{$this->structId}' no está definido en la línea $this->line.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("El tipo estructurado '{$this->structId}' no está definido", $this->line, $this->column ?? 0);
             return ['value' => null, 'type' => 'nil'];
         }
 
@@ -30,7 +30,7 @@ class InstantiateStruct extends Expression
 
         // 2. Validación de aridad (cantidad de argumentos)
         if (count($this->args) !== count($keys)) {
-            echo "Error Semántico: La estructura '{$this->structId}' espera " . count($keys) . " argumentos, se recibieron " . count($this->args) . " en la línea $this->line.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("La estructura '{$this->structId}' espera " . count($keys) . " argumentos, se recibieron " . count($this->args) . ".", $this->line, $this->column ?? 0);
             return ['value' => null, 'type' => 'nil'];
         }
 
@@ -44,7 +44,7 @@ class InstantiateStruct extends Expression
 
             // Type Checking
             if ($argData['type'] !== $expectedType) {
-                echo "Error Semántico: El atributo '$key' espera un tipo '$expectedType', se recibió '{$argData['type']}' en la línea $this->line.\n";
+                \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("El atributo '$key' espera un tipo '$expectedType', se recibió '{$argData['type']}'", $this->line, $this->column ?? 0);
                 return ['value' => null, 'type' => 'nil'];
             }
 

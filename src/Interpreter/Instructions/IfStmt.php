@@ -26,7 +26,7 @@ class IfStmt extends Instruction
 
         // Validación Semántica: La condición DEBE ser booleana
         if ($condResult['type'] !== 'bool') {
-            echo "Error Semántico: La condición del IF debe ser bool, se encontró '{$condResult['type']}' en línea {$this->line}.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("La condición del IF debe ser bool, se encontró '{$condResult['type']}'", $this->line, $this->column ?? 0);
             return;
         }
 

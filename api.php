@@ -14,6 +14,8 @@ use Antlr\Antlr4\Runtime\CommonTokenStream;
 use App\Interpreter\CompilerVisitor;
 use App\Interpreter\SymbolTable\Environment;
 use App\Interpreter\Native\Length;
+use App\Interpreter\Error\GolampiErrorListener;
+use App\Interpreter\Error\SemanticErrorManager;
 
 // Leer payload JSON entrante
 $requestPayload = file_get_contents("php://input");
@@ -62,8 +64,6 @@ class ASTGenerator
                 return $id;
 
             // Sanitización estricta para prevenir corrupción del formato DOT
-            // 1. Convertimos comillas dobles a simples para no romper el atributo label
-            // 2. Escapamos saltos de línea físicos para mantener el string en una sola línea
             $cleanText = str_replace('"', "'", $rawText);
             $cleanText = str_replace(["\n", "\r", "\\"], ['\n', '', '\\\\'], $cleanText);
 
@@ -90,12 +90,38 @@ class ASTGenerator
 }
 
 try {
+    SemanticErrorManager::getInstance()->clear();
     $input_stream = InputStream::fromString($sourceCode);
     $lexer = new GolampiLexer($input_stream);
-    $tokens = new CommonTokenStream($lexer);
 
+    // --- 1. INSTANCIACIÓN DEL GESTOR DE ERRORES ---
+    $errorListener = new GolampiErrorListener();
+
+    // Desacoplar salida estándar nativa del Lexer y acoplar el nuestro
+    $lexer->removeErrorListeners();
+    $lexer->addErrorListener($errorListener);
+
+    $tokens = new CommonTokenStream($lexer);
     $parser = new GolampiParser($tokens);
+
+    // Desacoplar salida estándar nativa del Parser y acoplar el nuestro
+    $parser->removeErrorListeners();
+    $parser->addErrorListener($errorListener);
+
     $tree = $parser->start();
+
+    // --- 2. BARRERA DE EJECUCIÓN LÉXICA Y SINTÁCTICA ---
+    if ($errorListener->hasErrors()) {
+        $consoleOutput = ob_get_clean();
+        echo json_encode([
+            "status" => "error",
+            "output" => $consoleOutput . "\n>_ Compilación abortada debido a errores léxicos o sintácticos.",
+            "symbols" => [],
+            "ast" => "",
+            "errores" => $errorListener->errors
+        ]);
+        exit;
+    }
 
     // Generación del Graphviz DOT
     $astGen = new ASTGenerator($parser->getRuleNames());
@@ -176,19 +202,22 @@ try {
         $collectSymbols($mainEnv, 'Local (main)');
     }
 
-    // Retornar estructura JSON inmutable y segura
+    // 9. Respuesta Final Única
     echo json_encode([
         "status" => "success",
         "output" => $consoleOutput,
         "symbols" => $safeSymbols,
-        "ast" => $dotString ?? ""
+        "ast" => $dotString ?? "",
+        "errores" => SemanticErrorManager::getInstance()->getErrors()
     ]);
-
 } catch (\Throwable $e) {
     // Captura de pánicos del motor y limpieza del buffer
     $consoleOutput = ob_get_clean();
     echo json_encode([
         "status" => "error", 
-        "output" => $consoleOutput . "\n[Pánico del Motor]: " . $e->getMessage() . " en la línea " . $e->getLine()
+        "output" => $consoleOutput . "\n[Pánico del Motor]: " . $e->getMessage() . " en la línea " . $e->getLine(),
+        "symbols" => [],
+        "ast" => "",
+        "errores" => [] // Retorno seguro para evitar que el front truene
     ]);
 }

@@ -21,17 +21,74 @@
             margin: 0; padding: 0; height: 100%;
             background: var(--bg-dark); color: var(--text-color);
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            overflow: hidden; /* Evita scroll doble en la página */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
         }
 
-        /* Layout Principal con Grid */
+        /* --- NUEVA BARRA DE HERRAMIENTAS --- */
+        .top-bar {
+            background: #333333;
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .toolbar-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .toolbar-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #aaa;
+            margin-right: 15px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .btn {
+            background: #444;
+            color: #eee;
+            border: 1px solid #555;
+            padding: 7px 12px;
+            cursor: pointer;
+            border-radius: 3px;
+            font-size: 12px;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn:hover { background: #555; border-color: #777; }
+        
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            border: 1px solid #005f9e;
+        }
+        .btn-primary:hover { background: #1a8ad4; }
+
+        .btn-report {
+            background: #2d2d30;
+            border-color: #444;
+        }
+        .btn-report:hover { background: #3e3e42; color: #fff;}
+
+        /* --- Layout Principal con Grid --- */
         .main-grid {
+            flex: 1;
             display: grid;
             grid-template-columns: 1fr 1fr;
-            grid-template-rows: 60vh 40vh;
-            height: 100vh;
+            grid-template-rows: 60% 40%;
             gap: 4px;
             background: #000;
+            overflow: hidden;
         }
 
         .panel {
@@ -43,7 +100,7 @@
         }
 
         .panel-header {
-            background: #333;
+            background: #2d2d30;
             padding: 8px 15px;
             font-size: 11px;
             text-transform: uppercase;
@@ -52,7 +109,7 @@
             justify-content: space-between;
             align-items: center;
             letter-spacing: 1px;
-            color: #aaa;
+            color: #ccc;
         }
 
         /* Editor de Código */
@@ -72,7 +129,7 @@
         /* Contenedor del AST */
         #ast-container {
             flex: 1;
-            background: #f0f0f0; /* Fondo claro para resaltar el grafo */
+            background: #f0f0f0; 
             position: relative;
             overflow: hidden;
         }
@@ -121,31 +178,31 @@
         }
 
         tr:hover { background: #2a2d2e; }
-
-        /* Botón de Ejecución */
-        .btn-run {
-            background: var(--accent);
-            color: white;
-            border: none;
-            padding: 6px 12px;
-            cursor: pointer;
-            border-radius: 2px;
-            font-size: 11px;
-            transition: 0.2s;
-        }
-
-        .btn-run:hover { background: #1a8ad4; }
     </style>
 </head>
 
 <body>
 
+    <div class="top-bar">
+        <div class="toolbar-group">
+            <input type="file" id="fileInput" accept=".go" style="display: none;">
+            <button class="btn" onclick="document.getElementById('fileInput').click()">📁 Cargar Archivo</button>
+            <button class="btn" onclick="limpiarEntorno()">🧹 Limpiar</button>
+            <button class="btn btn-primary" onclick="executeCode()">▶ Ejecutar / Analizar</button>
+        </div>
+        
+        <div class="toolbar-group">
+            <span class="toolbar-title">Reportes:</span>
+            <button class="btn btn-report" onclick="descargarResultados()">📄 Consola</button>
+            <button class="btn btn-report" onclick="descargarErrores()" style="color: #ff9d00;">⚠️ Errores</button>
+            <button class="btn btn-report" onclick="descargarTablaSimbolos()">🧮 Símbolos</button>
+            <button class="btn btn-report" onclick="descargarAST()">🔗 AST</button>
+        </div>
+    </div>
+
     <div class="main-grid">
         <div class="panel">
-            <div class="panel-header">
-                Editor de Código Golampi
-                <button class="btn-run" onclick="executeCode()">EJECUTAR CÓDIGO</button>
-            </div>
+            <div class="panel-header">Editor de Código Golampi</div>
             <textarea id="editor" placeholder="// Escribe tu código Golampi aquí..."></textarea>
         </div>
 
@@ -187,9 +244,39 @@
     </div>
 
     <script>
-        // Variable global para persistir la instancia de Pan & Zoom
+        // --- VARIABLES GLOBALES PARA REPORTES ---
         let panZoomInstance = null;
+        window.lastSymbols = [];
+        window.lastErrors = [];
+        window.lastAST = "";
 
+        // --- MANEJO DE ARCHIVOS LOCALES ---
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('editor').value = e.target.result;
+            };
+            reader.readAsText(file);
+        });
+
+        // --- LIMPIEZA DE ENTORNO ---
+        function limpiarEntorno() {
+            document.getElementById('editor').value = '';
+            document.getElementById('console').innerHTML = '>_ Esperando ejecución...';
+            document.querySelector('#symbol-table tbody').innerHTML = "<tr><td colspan='5' style='text-align:center; color:#666;'>Tabla vacía.</td></tr>";
+            document.getElementById('ast-container').innerHTML = "<div style='color:#666; padding:20px; text-align:center;'>El árbol aparecerá aquí...</div>";
+            document.getElementById('fileInput').value = ''; 
+            
+            window.lastSymbols = [];
+            window.lastErrors = [];
+            window.lastAST = "";
+            if (panZoomInstance) { panZoomInstance.destroy(); panZoomInstance = null; }
+        }
+
+        // --- FUNCIÓN PRINCIPAL DE EJECUCIÓN ---
         async function executeCode() {
             const code = document.getElementById('editor').value;
             const consoleDiv = document.getElementById('console');
@@ -213,13 +300,18 @@
 
                 const data = await response.json();
 
+                // Guardar datos para los reportes
+                window.lastSymbols = data.symbols || [];
+                window.lastErrors = data.errores || []; // Preparado para cuando el backend envíe errores
+                window.lastAST = data.ast || "";
+
                 // 1. Renderizar Consola
                 consoleDiv.innerHTML = data.output || ">_ Ejecución finalizada (sin salida).";
 
                 // 2. Renderizar Tabla de Símbolos
                 tbody.innerHTML = "";
-                if (data.symbols && data.symbols.length > 0) {
-                    data.symbols.forEach(sym => {
+                if (window.lastSymbols.length > 0) {
+                    window.lastSymbols.forEach(sym => {
                         tbody.innerHTML += `
                             <tr>
                                 <td style="color:#9cdcfe;">${sym.id}</td>
@@ -233,25 +325,22 @@
                     tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; color:#666;'>Tabla vacía.</td></tr>";
                 }
 
-                // 3. Renderizar AST con Zoom e Interactividad
-                if (data.ast) {
-                    astContainer.innerHTML = ""; // Limpiar mensaje previo
+                // 3. Renderizar AST
+                if (window.lastAST) {
+                    astContainer.innerHTML = ""; 
                     const viz = new Viz();
                     
-                    viz.renderSVGElement(data.ast)
+                    viz.renderSVGElement(window.lastAST)
                         .then(function (element) {
-                            // Ajustar SVG al contenedor
                             element.setAttribute("width", "100%");
                             element.setAttribute("height", "100%");
                             element.style.display = "block";
                             astContainer.appendChild(element);
 
-                            // Reiniciar Zoom & Pan si ya existía una instancia
                             if (panZoomInstance) {
                                 panZoomInstance.destroy();
                             }
 
-                            // Inicializar svg-pan-zoom
                             panZoomInstance = svgPanZoom(element, {
                                 zoomEnabled: true,
                                 controlIconsEnabled: true,
@@ -272,6 +361,64 @@
                 consoleDiv.innerHTML = "<span style='color: #f44336;'>Fallo de enlace con el servidor: " + error + "</span>";
                 console.error("Fetch Error:", error);
             }
+        }
+
+        // --- UTILIDAD PARA DESCARGAR ARCHIVOS ---
+        function descargarArchivo(nombreArchivo, contenido, tipoMime = 'text/plain') {
+            const blob = new Blob([contenido], { type: tipoMime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = nombreArchivo;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // --- FUNCIONES DE REPORTES ---
+        function descargarResultados() {
+            const consola = document.getElementById('console').innerText;
+            if (consola === ">_ Esperando ejecución..." || consola.trim() === "") {
+                alert("La consola está vacía.");
+                return;
+            }
+            descargarArchivo('resultados_consola.txt', consola);
+        }
+
+        function descargarTablaSimbolos() {
+            if (window.lastSymbols.length === 0) {
+                alert("No hay tabla de símbolos generada.");
+                return;
+            }
+            let contenido = "ID\tTIPO\tVALOR\tÁMBITO\tMUTABILIDAD\n";
+            contenido += "----------------------------------------------------------------------\n";
+            window.lastSymbols.forEach(s => {
+                contenido += `${s.id}\t${s.type}\t${s.value}\t${s.scope}\t${s.mutability}\n`;
+            });
+            descargarArchivo('tabla_simbolos.txt', contenido);
+        }
+
+        function descargarErrores() {
+            if (window.lastErrors.length === 0) {
+                alert("No se detectaron errores léxicos o sintácticos en la última ejecución.");
+                return;
+            }
+            let contenido = "TIPO\t\tLÍNEA\tCOLUMNA\t\tDESCRIPCIÓN\n";
+            contenido += "----------------------------------------------------------------------\n";
+            window.lastErrors.forEach(e => {
+                contenido += `${e.tipo}\t${e.linea}\t${e.columna}\t\t${e.mensaje}\n`;
+            });
+            descargarArchivo('reporte_errores.txt', contenido);
+        }
+
+        function descargarAST() {
+            if (!window.lastAST) {
+                alert("No hay AST generado para descargar.");
+                return;
+            }
+            // Descargamos el código fuente de Graphviz (DOT) para que sea reproducible
+            descargarArchivo('arbol_ast.dot', window.lastAST);
         }
 
         // Atajo de teclado: Ctrl + Enter para ejecutar

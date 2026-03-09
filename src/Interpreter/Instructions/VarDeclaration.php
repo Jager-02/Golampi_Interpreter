@@ -45,7 +45,7 @@ class VarDeclaration extends Instruction
     public function execute(Environment $environment)
     {
         if (!empty($this->expressions) && count($this->ids) !== count($this->expressions)) {
-            echo "Error Semántico: Desajuste de variables y valores en línea {$this->line}.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("Desajuste de variables y valores", $this->line, $this->column ?? 0);
             return;
         }
 

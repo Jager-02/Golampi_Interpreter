@@ -35,6 +35,11 @@ class Relational extends Expression
             }
         }
 
+        // Cortafuegos de Nil
+        if ($leftResult['type'] === 'nil' && $rightResult['type'] === 'nil') {
+            return ['value' => null, 'type' => 'nil'];
+        }
+
         $izq = $leftResult['value'];
         $der = $rightResult['value'];
         $result = false;

@@ -21,7 +21,7 @@ class AssignPointer extends Instruction
     {
         $ptrData = $this->ptrExpr->interpret($environment);
         if ($ptrData['type'] !== 'pointer' || !is_array($ptrData['value'])) {
-            echo "Error Semántico: Asignación a un tipo no puntero en línea {$this->line}.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("Asignación a un tipo no puntero", $this->line, $this->column ?? 0);
             return;
         }
 

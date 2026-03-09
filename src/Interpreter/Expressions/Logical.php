@@ -25,7 +25,7 @@ class Logical extends Expression
         // 1. Evaluación Unaria NOT (!)
         if ($this->operator === '!') {
             if ($leftData['type'] !== 'bool') {
-                echo "Error Semántico: El operador '!' exige un operando booleano en línea {$this->line}.\n";
+                \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("El operador '!' exige un operando booleano", $this->line, $this->column ?? 0);
                 return ['value' => false, 'type' => 'bool'];
             }
             return ['value' => !$leftData['value'], 'type' => 'bool'];
@@ -33,7 +33,7 @@ class Logical extends Expression
 
         // 2. Validación Binaria
         if ($leftData['type'] !== 'bool') {
-            echo "Error Semántico: El operando izquierdo no es booleano en línea {$this->line}.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("El operando izquierdo no es booleano", $this->line, $this->column ?? 0);
             return ['value' => false, 'type' => 'bool'];
         }
 
@@ -52,7 +52,7 @@ class Logical extends Expression
         $rightData = $this->rightExpr->interpret($environment);
 
         if ($rightData['type'] !== 'bool') {
-            echo "Error Semántico: El operando derecho no es booleano en línea {$this->line}.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("El operando derecho no es booleano", $this->line, $this->column ?? 0);
             return ['value' => false, 'type' => 'bool'];
         }
 

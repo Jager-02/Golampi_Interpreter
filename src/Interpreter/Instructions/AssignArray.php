@@ -33,7 +33,7 @@ class AssignArray extends Instruction
     }
 
     if ($var === null || !is_array($var['value'])) {
-        echo "Error Semántico: Arreglo no existe en línea {$this->line}.\n";
+        \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("Arreglo no existe", $this->line, $this->column ?? 0);
         return;
     }
 

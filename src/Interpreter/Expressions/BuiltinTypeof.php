@@ -16,7 +16,14 @@ class BuiltinTypeof extends Expression
 
     public function interpret(Environment $environment)
     {
-        $data = $this->expression->interpret($environment);
-        return ['value' => $data['type'], 'type' => 'string'];
+        $evalData = $this->expression->interpret($environment);
+        $type = $evalData['type'];
+
+        // Resolución de alias estáticos
+        if ($type === 'rune') {
+            $type = 'int32';
+        }
+
+        return ['value' => $type, 'type' => 'string'];
     }
 }

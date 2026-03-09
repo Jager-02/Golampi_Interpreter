@@ -30,7 +30,7 @@ class PrintStmt extends Instruction
                 // Manejo de arreglos si permites imprimirlos directamente
                 echo json_encode($val);
             } elseif ($val === null || $data['type'] === 'nil') {
-                echo "nil";
+                echo "<nil>";
             } else {
                 echo $val;
             }

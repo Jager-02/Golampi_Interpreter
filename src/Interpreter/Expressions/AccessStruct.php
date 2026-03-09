@@ -25,7 +25,7 @@ class AccessStruct extends Expression
         // Asumimos que si no es int, float, string, bool, array o nil, es un Struct.
         $primitives = ['int', 'float', 'string', 'bool', 'array', 'nil', 'STRUCT_DEF', 'FUNCTION'];
         if (in_array($structData['type'], $primitives)) {
-            echo "Error Semántico: Se intentó acceder a una propiedad en un tipo primitivo '{$structData['type']}' en la línea $this->line.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("Se intentó acceder a una propiedad en un tipo primitivo '{$structData['type']}'", $this->line, $this->column ?? 0);
             return ['value' => null, 'type' => 'nil'];
         }
 
@@ -33,7 +33,7 @@ class AccessStruct extends Expression
 
         // 2. Validar existencia de la propiedad (Type Checking en tiempo de ejecución)
         if (!is_array($memoryBlock) || !array_key_exists($this->property, $memoryBlock)) {
-            echo "Error Semántico: La propiedad '{$this->property}' no existe en el struct '{$structData['type']}' en la línea $this->line.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("La propiedad '{$this->property}' no existe en el struct '{$structData['type']}'", $this->line, $this->column ?? 0);
             return ['value' => null, 'type' => 'nil'];
         }
 

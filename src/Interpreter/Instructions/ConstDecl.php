@@ -30,7 +30,7 @@ class ConstDecl extends Instruction
         }
 
         if ($actualType !== $this->type) {
-            echo "Error Semántico: La constante '{$this->id}' espera tipo '{$this->type}', se recibió '{$result['type']}' en línea {$this->line}.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("La constante '{$this->id}' espera tipo '{$this->type}', se recibió '{$result['type']}'", $this->line, $this->column ?? 0);
             return;
         }
 

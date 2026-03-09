@@ -23,7 +23,7 @@ class AssignStruct extends Instruction
     {
         $var = $environment->getVariable($this->id);
         if ($var === null) {
-            echo "Error Semántico: Variable '$this->id' no definida en la línea $this->line.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("Variable '$this->id' no definida", $this->line, $this->column ?? 0);
             return;
         }
 
@@ -44,7 +44,7 @@ class AssignStruct extends Instruction
         $currentProp = $properties[$depth];
 
         if (!is_array($memoryBlock) || !array_key_exists($currentProp, $memoryBlock)) {
-            echo "Error Semántico: Propiedad '$currentProp' inaccesible o inexistente en la línea $this->line.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("Propiedad '$currentProp' inaccesible o inexistente", $this->line, $this->column ?? 0);
             return null;
         }
 
@@ -52,7 +52,7 @@ class AssignStruct extends Instruction
             // Type Checking estricto: El nuevo valor debe coincidir con el tipo de la propiedad
             $expectedType = $memoryBlock[$currentProp]['type'];
             if ($newValue['type'] !== $expectedType) {
-                echo "Error Semántico: Asignación de tipo incompatible. '$currentProp' espera '$expectedType', se recibió '{$newValue['type']}' en la línea $this->line.\n";
+                \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("Asignación de tipo incompatible. '$currentProp' espera '$expectedType', se recibió '{$newValue['type']}'", $this->line, $this->column ?? 0);
                 return null;
             }
 

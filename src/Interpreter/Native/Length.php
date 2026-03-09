@@ -31,7 +31,7 @@ class Length extends NativeFunction
         } elseif ($tipo === 'array' || is_array($valor)) {
             return ['value' => count($valor), 'type' => 'int'];
         } else {
-            echo "Error Semántico: len() no soporta el tipo '$tipo'.\n";
+            \App\Interpreter\Error\SemanticErrorManager::getInstance()->addError("len() no soporta el tipo '$tipo'", 0, 0);
             return ['value' => 0, 'type' => 'int'];
         }
     }
