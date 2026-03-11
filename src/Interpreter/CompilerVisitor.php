@@ -459,8 +459,11 @@ class CompilerVisitor extends \GolampiBaseVisitor
     {
         $expressions = [];
 
-        if ($ctx->returnStmt()->expressionList() !== null) {
-            foreach ($ctx->returnStmt()->expressionList()->expression() as $exprCtx) {
+        // Descenso explícito al nodo hijo que contiene la estructura real
+        $returnStmtCtx = $ctx->returnStmt();
+
+        if ($returnStmtCtx->expressionList() !== null) {
+            foreach ($returnStmtCtx->expressionList()->expression() as $exprCtx) {
                 $expressions[] = $this->visit($exprCtx);
             }
         }
@@ -468,7 +471,7 @@ class CompilerVisitor extends \GolampiBaseVisitor
         $line = $ctx->start->getLine();
         $col = $ctx->start->getCharPositionInLine();
 
-        return new ReturnStmt($expressions, $line, $col);
+        return new \App\Interpreter\Instructions\ReturnStmt($expressions, $line, $col);
     }
 
     public function visitCallExpr($ctx)
@@ -707,14 +710,19 @@ class CompilerVisitor extends \GolampiBaseVisitor
     public function visitShortDecl($ctx)
     {
         $ids = [];
-        // Extraer la lista de IDs de la regla idList
-        foreach ($ctx->idList()->ID() as $idNode) {
-            $ids[] = $idNode->getText();
+        // Blindaje contra nodos huérfanos generados por errores de recuperación léxica
+        if ($ctx->idList() !== null) {
+            foreach ($ctx->idList()->ID() as $idNode) {
+                $ids[] = $idNode->getText();
+            }
         }
 
         $expressions = [];
-        foreach ($ctx->expressionList()->expression() as $exprCtx) {
-            $expressions[] = $this->visit($exprCtx);
+        // Validación estricta de existencia del listado de expresiones
+        if ($ctx->expressionList() !== null) {
+            foreach ($ctx->expressionList()->expression() as $exprCtx) {
+                $expressions[] = $this->visit($exprCtx);
+            }
         }
 
         $line = $ctx->start->getLine();
