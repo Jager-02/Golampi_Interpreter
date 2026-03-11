@@ -44,8 +44,19 @@ La sintaxis del lenguaje Golampi está definida por la siguiente gramática libr
                   | ID "{" <expr_list>? "}"
                   | "[" <expr>? "]" <type> "{" <expr_list>? "}"
 ```
+## 2. Diagrama de Clases: Árbol de Sintaxis Abstracta (AST)
+
+El diagrama ilustra la arquitectura orientada a objetos del motor de Golampi, basada en los patrones de diseño *Interpreter* y *Visitor* para desacoplar el análisis gramatical de la lógica de ejecución. 
+
+La jerarquía estructural se divide en dos ramas polimórficas estrictas derivadas de la clase base `Node`:
+* **Expresiones (`Expression`):** Nodos puros encargados de evaluar operaciones (aritméticas, lógicas, de acceso) y retornar estructuras de datos tipadas (`['value' => x, 'type' => y]`). Por definición, no mutan el estado global.
+* **Instrucciones (`Instruction`):** Nodos imperativos responsables de mutar la memoria, declarar estructuras y controlar el flujo de ejecución (`execute()`).
+
+La memoria dinámica es inyectada como dependencia a través de la clase `Environment`, permitiendo la resolución de variables mediante *Scope Chaining*. Adicionalmente, la arquitectura aísla el manejo de fallos semánticos tratándolo como un *Cross-Cutting Concern* (incumbencia transversal) mediante el patrón Singleton (`SemanticErrorManager`), lo que previene la contaminación de los constructores en los más de 30 nodos del AST.
+
 ```mermaid
 classDiagram
+    %% Core Interfaces / Abstracts
     class Node {
         <<abstract>>
         +int line
@@ -65,27 +76,83 @@ classDiagram
     Node <|-- Expression
     Node <|-- Instruction
 
+    %% Expressions
     Expression <|-- Arithmetic
+    Expression <|-- Relational
     Expression <|-- Logical
-    Expression <|-- AccessStruct
+    Expression <|-- Literal
+    Expression <|-- AccessVar
     Expression <|-- Call
+    Expression <|-- AccessArray
+    Expression <|-- ArrayLiteral
+    Expression <|-- InstantiateStruct
+    Expression <|-- AccessStruct
+    Expression <|-- AddressOf
+    Expression <|-- Dereference
+    Expression <|-- BuiltinSubstr
+    Expression <|-- BuiltinTypeof
+    Expression <|-- BuiltinNow
 
-    Instruction <|-- Assignment
-    Instruction <|-- IfStmt
-    Instruction <|-- ForStmt
+    %% Instructions
     Instruction <|-- VarDeclaration
+    Instruction <|-- ConstDecl
+    Instruction <|-- ShortDecl
+    Instruction <|-- StructDecl
+    Instruction <|-- Assignment
+    Instruction <|-- AssignArray
+    Instruction <|-- AssignStruct
+    Instruction <|-- AssignPointer
+    Instruction <|-- IfStmt
+    Instruction <|-- SwitchStmt
+    Instruction <|-- ForStmt
+    Instruction <|-- PrintStmt
+    Instruction <|-- CallStmt
+    Instruction <|-- ReturnStmt
+    Instruction <|-- FunctionStmt
+    Instruction <|-- Transfer
 
+    %% Memory & Scope
     class Environment {
         -array vars
         +Environment previous
         +saveVariable(id, value, type)
+        +saveConstant(id, value, type)
         +getVariable(id)
         +assignVariable(id, value)
+        +getGlobal()
+        +getDefiningEnvironment(id)
     }
 
+    %% Error Handling (Cross-Cutting Concern)
+    class SemanticErrorManager {
+        <<Singleton>>
+        -array errors
+        -SemanticErrorManager instance
+        +getInstance() SemanticErrorManager
+        +addError(msg, line, col)
+        +getErrors() array
+        +clear()
+    }
+
+    %% Native Functions
+    class NativeFunction {
+        <<abstract>>
+        +invoke(array args, Environment env) array
+    }
+    NativeFunction <|-- Length
+
+    %% Relationships
     Instruction ..> Environment : Mutates
     Expression ..> Environment : Reads
+    Instruction ..> SemanticErrorManager : Reports
+    Expression ..> SemanticErrorManager : Reports
 ```
+
+## 3. Flujo de Procesamiento y Gestión de Memoria
+
+El ciclo de compilación sigue un flujo de *pipeline* estructurado. La evaluación del Árbol de Sintaxis Abstracta (AST) no es lineal; el motor implementa una estrategia de **ejecución de tres pasadas (Three-pass execution)** para garantizar el *hoisting* (elevación) de las declaraciones de funciones antes de inicializar la memoria global y ejecutar el punto de entrada. 
+
+La Tabla de Símbolos (`Environment`) se gestiona dinámicamente mediante encadenamiento de punteros (Scope Chaining) para aislar la memoria local de la global. Los fallos semánticos son interceptados asíncronamente por un Singleton unificado para no corromper la respuesta JSON.
 
 ```mermaid
 sequenceDiagram
@@ -93,35 +160,42 @@ sequenceDiagram
     participant IDE as Frontend (JS)
     participant API as api.php
     participant LexParse as ANTLR4 (Lexer/Parser)
-    participant Error as GolampiErrorListener
     participant Visitor as CompilerVisitor
     participant Mem as Environment (Memoria)
+    participant SemErr as SemanticErrorManager
 
     Usuario->>IDE: Ejecutar Código
     IDE->>API: POST /api.php {code}
     
     API->>LexParse: InputStream(code)
-    LexParse->>Error: syntaxError() [Si falla]
     
     alt Errores Léxicos/Sintácticos
-        Error-->>API: array(errores)
-        API-->>IDE: JSON {status: error, errores}
+        LexParse->>API: Interceptado por GolampiErrorListener
+        API-->>IDE: JSON {status: "error", errores}
     else Análisis Exitoso
         LexParse-->>API: ParseTree (CST)
         API->>Visitor: visit(ParseTree)
+        Visitor-->>API: array Instruction[]
         
-        loop Recorrido Semántico (AST)
-            Visitor->>Mem: execute() / interpret()
-            alt Falla de Tipos o Memoria
-                Mem->>SemanticErrorManager: addError()
-            else Operación Válida
-                Mem-->>Visitor: Mutación de Estado
+        note over API, Mem: Pasada 1: Hoisting
+        loop Instrucciones AST
+            API->>Mem: execute() (Solo instancias de FunctionStmt)
+        end
+        
+        note over API, Mem: Pasada 2: Estado Global
+        loop Instrucciones AST
+            API->>Mem: execute() (Excepto FunctionStmt)
+            alt Falla Semántica
+                Mem->>SemErr: addError()
             end
         end
         
-        Visitor-->>API: Fin Ejecución
-        API->>Mem: getSymbolTable()
+        note over API, Mem: Pasada 3: Punto de Entrada
+        API->>Mem: Call('main')->interpret()
+        
+        API->>Mem: getSymbolTable() (Global + Local Main)
         Mem-->>API: array(simbolos)
-        API-->>IDE: JSON {status: success, output, symbols, errores}
+        API-->>IDE: JSON {status: "success", output, symbols, ast, errores}
     end
+
 ```
