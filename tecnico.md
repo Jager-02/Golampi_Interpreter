@@ -1,7 +1,12 @@
+# Arquitectura y Documentación Técnica: Motor Golampi
+
+Este documento describe la especificación formal y la arquitectura interna del intérprete Golampi, detallando las reglas de derivación sintáctica, la jerarquía de clases del Árbol de Sintaxis Abstracta (AST) y el ciclo de vida del entorno de ejecución.
+
 ## 1. Gramática Formal (EBNF)
 
 La sintaxis del lenguaje Golampi está definida por la siguiente gramática libre de contexto, estructurada para un análisis descendente (Top-Down).
 
+```ebnf
 <program>       ::= <instruction>+ EOF
 <instruction>   ::= <var_decl> | <const_decl> | <short_decl> | <struct_decl> | <func_decl> 
                   | <assignment> | <if_stmt> | <switch_stmt> | <for_stmt> | <transfer_stmt> 
@@ -38,6 +43,8 @@ La sintaxis del lenguaje Golampi está definida por la siguiente gramática libr
                   | <expr> "." ID
                   | ID "{" <expr_list>? "}"
                   | "[" <expr>? "]" <type> "{" <expr_list>? "}"
+```
+```mermaid
 classDiagram
     class Node {
         <<abstract>>
@@ -78,7 +85,9 @@ classDiagram
 
     Instruction ..> Environment : Mutates
     Expression ..> Environment : Reads
+```
 
+```mermaid
 sequenceDiagram
     actor Usuario
     participant IDE as Frontend (JS)
@@ -115,3 +124,4 @@ sequenceDiagram
         Mem-->>API: array(simbolos)
         API-->>IDE: JSON {status: success, output, symbols, errores}
     end
+```
