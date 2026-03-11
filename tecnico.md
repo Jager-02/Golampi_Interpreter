@@ -1,4 +1,4 @@
-# Arquitectura y Documentación Técnica: Motor Golampi
+# Arquitectura y Documentación Técnica: Golampi Interpreter
 
 Este documento describe la especificación formal y la arquitectura interna del intérprete Golampi, detallando las reglas de derivación sintáctica, la jerarquía de clases del Árbol de Sintaxis Abstracta (AST) y el ciclo de vida del entorno de ejecución.
 

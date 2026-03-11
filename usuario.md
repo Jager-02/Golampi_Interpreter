@@ -1,4 +1,4 @@
-# Manual de Usuario: Golampi IDE
+# Manual de Usuario: Golampi Interpreter
 
 Bienvenido a Golampi IDE, un entorno de desarrollo integrado diseñado para compilar, analizar y ejecutar código escrito en el lenguaje Golampi. Este manual te guiará a través de la instalación, el uso de la interfaz y la interpretación de los reportes generados.
 
