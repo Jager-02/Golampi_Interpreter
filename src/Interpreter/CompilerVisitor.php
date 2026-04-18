@@ -34,6 +34,8 @@ use App\Interpreter\Expressions\BuiltinSubstr;
 use App\Interpreter\Expressions\AddressOf;
 use App\Interpreter\Expressions\Dereference;
 use App\Interpreter\Instructions\AssignPointer;
+use App\Interpreter\Expressions\RangeIn;
+use App\Interpreter\Instructions\RepeatStmt;
 
 class CompilerVisitor extends \GolampiBaseVisitor
 {
@@ -245,6 +247,26 @@ class CompilerVisitor extends \GolampiBaseVisitor
         return new Relational($left, $operator, $right, $line, $col);
     }
 
+    public function visitExprRangeIn($ctx)
+    {
+        $value = $this->visit($ctx->expression(0));
+        $lower = $this->visit($ctx->expression(1));
+        $upper = $this->visit($ctx->expression(2));
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new RangeIn($value, $lower, $upper, false, $line, $col);
+    }
+
+    public function visitExprNotInRange($ctx)
+    {
+        $value = $this->visit($ctx->expression(0));
+        $lower = $this->visit($ctx->expression(1));
+        $upper = $this->visit($ctx->expression(2));
+        $line = $ctx->start->getLine();
+        $col = $ctx->start->getCharPositionInLine();
+        return new RangeIn($value, $lower, $upper, true, $line, $col);
+    }
+
     public function visitExprLogical($ctx)
     {
         $leftExpr = $this->visit($ctx->expression(0));
@@ -360,6 +382,15 @@ class CompilerVisitor extends \GolampiBaseVisitor
         $col = $ctx->start->getCharPositionInLine();
         $condExpr = new \App\Interpreter\Expressions\Literal(true, 'bool', $line, $col);
         return new \App\Interpreter\Instructions\ForStmt(null, $condExpr, null, $block, $line, $col);
+    }
+
+    public function visitRepeatInst($ctx) {
+        $repeatCtx = $ctx->repeatStmt();
+        $times = $this->visit($repeatCtx->expression());
+        $block = $this->visitBlock($repeatCtx->block());
+        $line = $repeatCtx->start->getLine();
+        $col = $repeatCtx->start->getCharPositionInLine();
+        return new RepeatStmt($times, $block, $line, $col);
     }
 
     public function visitForWhile($ctx) {

@@ -210,6 +210,16 @@ interface GolampiVisitor extends ParseTreeVisitor
 	public function visitShortDeclInst(Context\ShortDeclInstContext $context);
 
 	/**
+	 * Visit a parse tree produced by the `repeatInst` labeled alternative
+	 * in {@see GolampiParser::instruction()}.
+	 *
+	 * @param Context\RepeatInstContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitRepeatInst(Context\RepeatInstContext $context);
+
+	/**
 	 * Visit a parse tree produced by {@see GolampiParser::block()}.
 	 *
 	 * @param Context\BlockContext $context The parse tree.
@@ -292,6 +302,15 @@ interface GolampiVisitor extends ParseTreeVisitor
 	 * @return mixed The visitor result.
 	 */
 	public function visitForClassic(Context\ForClassicContext $context);
+
+	/**
+	 * Visit a parse tree produced by {@see GolampiParser::repeatStmt()}.
+	 *
+	 * @param Context\RepeatStmtContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitRepeatStmt(Context\RepeatStmtContext $context);
 
 	/**
 	 * Visit a parse tree produced by {@see GolampiParser::forInit()}.
@@ -458,6 +477,16 @@ interface GolampiVisitor extends ParseTreeVisitor
 	public function visitAccessStructExpr(Context\AccessStructExprContext $context);
 
 	/**
+	 * Visit a parse tree produced by the `ExprRangeIn` labeled alternative
+	 * in {@see GolampiParser::expression()}.
+	 *
+	 * @param Context\ExprRangeInContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitExprRangeIn(Context\ExprRangeInContext $context);
+
+	/**
 	 * Visit a parse tree produced by the `ExprAtom` labeled alternative
 	 * in {@see GolampiParser::expression()}.
 	 *
@@ -576,6 +605,16 @@ interface GolampiVisitor extends ParseTreeVisitor
 	 * @return mixed The visitor result.
 	 */
 	public function visitImplicitArrayLiteralExpr(Context\ImplicitArrayLiteralExprContext $context);
+
+	/**
+	 * Visit a parse tree produced by the `ExpreRangeNotIn` labeled alternative
+	 * in {@see GolampiParser::expression()}.
+	 *
+	 * @param Context\ExpreRangeNotInContext $context The parse tree.
+	 *
+	 * @return mixed The visitor result.
+	 */
+	public function visitExpreRangeNotIn(Context\ExpreRangeNotInContext $context);
 
 	/**
 	 * Visit a parse tree produced by the `AccessArrayExpr` labeled alternative

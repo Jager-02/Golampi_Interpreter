@@ -29,6 +29,7 @@ instruction
     | block             # BlockInst
     | KW_CONST ID type ASSIGN expression SEMI?          # ConstDeclInst
     | shortDecl SEMI?                                   # ShortDeclInst
+    | repeatStmt                                        # repeatInst
     ;
 
 block : LBRACE instruction* RBRACE;
@@ -57,6 +58,10 @@ forStmt
     : KW_FOR block                                                               # ForInfinite
     | KW_FOR expression block                                                    # ForWhile
     | KW_FOR init=forInit SEMI expression SEMI update=forUpdate block            # ForClassic
+    ;
+
+repeatStmt
+    : KW_REPEAT expression block
     ;
 
 forInit: assignment | shortDecl ;
@@ -132,6 +137,8 @@ expression
     // 4. Relacionales
     | expression (GT | LT | GTE | LTE) expression # ExprRelational
     | expression (EQ | NEQ) expression            # ExprRelational
+    | expression KW_IN LBRACKET expression DOTDOT expression RBRACKET #ExprRangeIn
+    | expression KW_NOT KW_IN LBRACKET expression DOTDOT expression RBRACKET #ExpreRangeNotIn
 
     // 5. Lógicos (Menor Prioridad)
     | expression AND expression                   # ExprLogical
@@ -176,7 +183,9 @@ KW_CONST    : 'const';
 KW_NOW      : 'now';
 KW_SUBSTR   : 'substr';
 KW_TYPEOF   : 'typeOf' | 'typeof';
+KW_REPEAT   : 'repeat';
 DECL_SHORT  : ':=';
+DOTDOT      : '..';
 DOT         : '.';
 AMPERSAND   : '&';
 KW_SWITCH   : 'switch';
@@ -187,6 +196,8 @@ SUB_ASSIGN  : '-=';
 MUL_ASSIGN  : '*=';
 DIV_ASSIGN  : '/=';
 KW_NIL      : 'nil';
+KW_IN       : 'in';
+KW_NOT      : 'not';
 INC         : '++';
 DEC         : '--';
 

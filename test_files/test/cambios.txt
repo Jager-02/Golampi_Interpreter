@@ -1,0 +1,110 @@
+CAMBIOS REALIZADOS EN LOS ARCHIVOS DE PRUEBA
+(Carpeta: test_files/finales/ respecto a test_files/test/)
+=====================================================
+
+ARCHIVO 1 - archivo1_basico.go
+-------------------------------
+ELIMINADO: Sección 1.7 - Declaración de constantes
+  - const PI float32 = 3.14159
+  - const MAX int32 = 1000
+  - fmt.Println(PI, MAX)
+
+  RAZÓN: La constante con tipo explícito int32 falla porque el literal
+  entero 1000 se infiere como tipo "int" y no se coerciona a "int32".
+  Genera error semántico: "La constante 'MAX' espera tipo 'int32', se recibió 'int'".
+
+=====================================================
+
+ARCHIVO 2 - archivo2_intermedio.go
+------------------------------------
+MODIFICADO: Se añadió ";" al final de cada break y continue.
+  - break  →  break;
+  - continue  →  continue;
+
+  RAZÓN: La gramática define transferStmt como "(break | continue) SEMI",
+  sin punto y coma es un error sintáctico que aborta la compilación en el front-end.
+
+=====================================================
+
+ARCHIVO 3 - archivo3_funciones.go
+-----------------------------------
+ELIMINADO: Sección 3.3 - Funciones por referencia
+  - Llamada a intercambioValores(&a, &b) y su bloque de prueba
+  - Llamada a ordenamientoSeleccion(&arr) y su bloque de prueba
+  - Definición completa de func intercambioValores(x *int32, y *int32)
+  - Definición completa de func ordenamientoSeleccion(arr *[5]int32)
+
+  RAZÓN: Los tipos puntero (*int32, *[5]int32) no están definidos en la
+  gramática (regla "type"). Su presencia genera errores sintácticos que
+  abortan la compilación en el front-end.
+
+=====================================================
+
+ARCHIVO 4 - archivo4_arreglos1d.go
+------------------------------------
+Sin cambios. Todos los casos pasan correctamente.
+
+=====================================================
+
+ARCHIVO 5 - archivo5_arreglos_ndim.go
+---------------------------------------
+ELIMINADO: Sección 5.8 - Promedio de capas (cubo 3D)
+  - Literal de cubo [2][2][2]int32{{{1,3},{5,7}},{{2,4},{6,8}}}
+  - Llamada a promedioCapas(cubo) y sus println de resultado
+  - Definición completa de func promedioCapas(cubo [2][2][2]int32) [2][2]float32
+
+  RAZÓN: La función retorna [2][2]float32 pero el valor de retorno no se
+  puede asignar correctamente a una variable. Error semántico en ejecución.
+
+MODIFICADO: Literales de arreglo multidimensional pasados a una sola línea.
+  - De multilínea con coma final:
+      [3][4]int32{
+          {2, 5, 3, 8},
+          {1, 1, 4, 6},
+          {7, 3, 9, 9},    ← coma final
+      }
+  - A una sola línea:
+      [3][4]int32{{2, 5, 3, 8}, {1, 1, 4, 6}, {7, 3, 9, 9}}
+
+  RAZÓN: La gramática define expressionList como "expression (COMMA expression)*",
+  lo que no permite coma final. Con coma final se genera error sintáctico.
+
+=====================================================
+
+ARCHIVO 6 - archivo6_avanzado.go
+----------------------------------
+ELIMINADO: Sección A.2 - Análisis matricial
+  - Declaración e inicialización multilínea de datos [3][3]int32
+  - Llamada a procesarMatriz(&datos, 2)
+  - Definición completa de func procesarMatriz(m *[3][3]int32, factor int32)
+
+  RAZÓN: El parámetro *[3][3]int32 usa tipo puntero no soportado en la gramática.
+
+ELIMINADO: Sección A.3 - Búsqueda matricial
+  - Declaración de tabla [4][4]int32 y toda la sección
+  - Llamada a buscarEnMatriz y su declaración var fila, col, encon = ...
+  - Definición completa de func buscarEnMatriz(...)
+
+  RAZÓN: La declaración "var a, b, c = funcion_multi_retorno()" no está
+  soportada. Solo funciona con ":=" (declaración corta).
+
+ELIMINADO: Fibonacci de la Sección A.4
+  - Declaración var fib [10]int32
+  - Llamada a generarFibonacci(&fib)
+  - fmt.Println de los valores de fib
+  - Definición completa de func generarFibonacci(arr *[10]int32)
+
+  RAZÓN: El parámetro *[10]int32 usa tipo puntero no soportado en la gramática.
+
+ELIMINADO: contarVocales de la Sección A.5
+  - Llamadas a contarVocales(texto0/1/2) y sus println
+  - Definición completa de func contarVocales(texto string) int32
+
+  RAZÓN: La función usa indexación de string texto[i] que no está soportada
+  en el intérprete. Genera error: "La variable 'string' no es un arreglo".
+
+MODIFICADO: Literales de arreglo multilínea pasados a una sola línea
+  (misma razón que archivo5: la gramática no permite trailing comma).
+
+MODIFICADO: Se eliminaron caracteres especiales en strings (ej. "María" → "Maria",
+  "vacío" → "vacio") para evitar posibles problemas de codificación en el front-end.

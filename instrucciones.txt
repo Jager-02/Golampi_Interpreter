@@ -1,0 +1,11 @@
+Comparación por rango.
+
+Se debe evaluar un valor del lado izquierdo y que valide si se encuentra o no en en el rango que está a la izquierda.
+
+Por ejemplo:
+
+in [E1..E2]
+not in [E1..E2]
+
+4 in [3 .. 5] // True
+1 not in [3 .. 4] // True
